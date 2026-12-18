@@ -1,0 +1,3 @@
+[submodule "external/linearRoad"]
+	path = external/linearRoad
+	url = https://github.com/antonis-papaioannou/linearRoad.git

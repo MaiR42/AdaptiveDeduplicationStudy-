@@ -1,0 +1,28 @@
+{
+    "input_file": "data/raw/linearroad-small.dat",
+    "output_file": "data/processed/linearroad-injected.csv",
+    "total_original_events": 59616,
+    "injected_duplicates": 5961,
+    "total_output_events": 65577,
+    "duplicate_fraction_of_originals": 0.09998993558776167,
+    "duplicate_fraction_of_output": 0.090900773136923,
+    "delay_seconds": 10,
+    "seed": 42,
+    "identity_fields": [
+        "type",
+        "time",
+        "vid",
+        "speed",
+        "xway",
+        "lane",
+        "direction",
+        "segment",
+        "position",
+        "qid",
+        "sinit",
+        "send",
+        "dow",
+        "tod",
+        "day"
+    ]
+}
