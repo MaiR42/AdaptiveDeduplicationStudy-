@@ -1,8 +1,9 @@
-
 import sys
 
+from src.adapters.base import DeduplicationAlgorithm
 
-class ExactDeduplicator:
+
+class ExactDeduplicator(DeduplicationAlgorithm):
     """
     Exact, full-history deduplication baseline.
 
@@ -12,18 +13,24 @@ class ExactDeduplicator:
     """
 
     def __init__(self):
+        self.reset()
+
+    def reset(self) -> None:
         self.seen = set()
 
         self.duplicates_detected = 0
         self.new_events = 0
 
-    def process(self, event_key: tuple) -> bool:
+    def process(
+        self,
+        event_key: tuple,
+        arrival_time: int,
+    ) -> bool:
         """
-        Process one event.
+        Process an event.
 
-        Returns:
-            True  -> event was already seen (duplicate).
-            False -> event is new and has been stored.
+        arrival_time is ignored because this baseline
+        retains the complete history.
         """
 
         if event_key in self.seen:
@@ -39,12 +46,10 @@ class ExactDeduplicator:
     def distinct_events(self) -> int:
         return len(self.seen)
 
-    @property
-    def memory_bytes(self) -> int:
+    def memory_usage_bytes(self) -> int:
         """
         Estimate memory retained by the set and its keys.
 
-        Counts the set, tuples and unique referenced objects.
         Excludes Python interpreter and general process overhead.
         """
 
@@ -66,3 +71,10 @@ class ExactDeduplicator:
             return size
 
         return deep_size(self.seen)
+
+    def get_stats(self) -> dict:
+        return {
+            "distinct_events_stored": self.distinct_events,
+            "new_events": self.new_events,
+            "duplicates_detected": self.duplicates_detected,
+        }

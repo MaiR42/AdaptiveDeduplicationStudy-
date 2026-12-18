@@ -1,0 +1,155 @@
+{
+    "algorithm": "ExactDeduplicator",
+    "repetitions": 3,
+    "base_seed": 42,
+    "seed_policy": "base_seed + repetition_index - 1",
+    "input_file": "data/raw/linearroad-small.dat",
+    "original_trace_sha256": "2ace49630214765519ffa4a581b7c85e78b171be599a5b9642d7936bfe7d2558",
+    "duplicate_fraction": 0.1,
+    "delay_seconds": 10,
+    "same_original_trace_for_all_repetitions": true,
+    "generated_traces_kept": false,
+    "standard_deviation": "Sample standard deviation (n-1)",
+    "metrics": {
+        "events_processed": {
+            "mean": 65577.0,
+            "sample_std_dev": 0.0,
+            "median": 65577.0,
+            "min": 65577.0,
+            "max": 65577.0
+        },
+        "true_positives": {
+            "mean": 5961.0,
+            "sample_std_dev": 0.0,
+            "median": 5961.0,
+            "min": 5961.0,
+            "max": 5961.0
+        },
+        "false_positives": {
+            "mean": 0.0,
+            "sample_std_dev": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+        },
+        "true_negatives": {
+            "mean": 59616.0,
+            "sample_std_dev": 0.0,
+            "median": 59616.0,
+            "min": 59616.0,
+            "max": 59616.0
+        },
+        "false_negatives": {
+            "mean": 0.0,
+            "sample_std_dev": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+        },
+        "duplicate_coverage": {
+            "mean": 1.0,
+            "sample_std_dev": 0.0,
+            "median": 1.0,
+            "min": 1.0,
+            "max": 1.0
+        },
+        "false_positive_rate": {
+            "mean": 0.0,
+            "sample_std_dev": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+        },
+        "false_negative_rate": {
+            "mean": 0.0,
+            "sample_std_dev": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0
+        },
+        "precision": {
+            "mean": 1.0,
+            "sample_std_dev": 0.0,
+            "median": 1.0,
+            "min": 1.0,
+            "max": 1.0
+        },
+        "accuracy": {
+            "mean": 1.0,
+            "sample_std_dev": 0.0,
+            "median": 1.0,
+            "min": 1.0,
+            "max": 1.0
+        },
+        "elapsed_seconds": {
+            "mean": 0.20015182499999998,
+            "sample_std_dev": 0.003710372550982853,
+            "median": 0.199300102,
+            "min": 0.196941371,
+            "max": 0.204214002
+        },
+        "algorithm_processing_seconds": {
+            "mean": 0.018626500333333334,
+            "sample_std_dev": 0.0007055133235718043,
+            "median": 0.018747245,
+            "min": 0.017868407,
+            "max": 0.019263849
+        },
+        "throughput_events_per_second": {
+            "mean": 327710.9161748994,
+            "sample_std_dev": 6039.232261391925,
+            "median": 329036.459800708,
+            "min": 321119.01905727305,
+            "max": 332977.2696667172
+        },
+        "algorithm_throughput_events_per_second": {
+            "mean": 3524033.1074321866,
+            "sample_std_dev": 134829.39329074443,
+            "median": 3497953.966036076,
+            "min": 3404148.361005114,
+            "max": 3669996.995255369
+        },
+        "average_latency_ns": {
+            "mean": 284.0401411063838,
+            "sample_std_dev": 10.758548325964945,
+            "median": 285.8814065907254,
+            "min": 272.47978712048433,
+            "max": 293.7592296079418
+        },
+        "p50_latency_ns": {
+            "mean": 224.0,
+            "sample_std_dev": 5.196152422706632,
+            "median": 221.0,
+            "min": 221.0,
+            "max": 230.0
+        },
+        "p95_latency_ns": {
+            "mean": 409.3333333333333,
+            "sample_std_dev": 20.033305601755625,
+            "median": 408.0,
+            "min": 390.0,
+            "max": 430.0
+        },
+        "p99_latency_ns": {
+            "mean": 750.8266666666653,
+            "sample_std_dev": 19.351747552441257,
+            "median": 753.0,
+            "min": 730.4799999999959,
+            "max": 769.0
+        },
+        "estimated_structure_memory_bytes": {
+            "mean": 13458672.0,
+            "sample_std_dev": 0.0,
+            "median": 13458672.0,
+            "min": 13458672.0,
+            "max": 13458672.0
+        },
+        "distinct_events_stored": {
+            "mean": 59616.0,
+            "sample_std_dev": 0.0,
+            "median": 59616.0,
+            "min": 59616.0,
+            "max": 59616.0
+        }
+    }
+}

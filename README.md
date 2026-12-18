@@ -1,59 +1,68 @@
 # Adaptive Deduplication Study
 
-## 1. Descripción
+## 1. Description
 
-Proyecto de investigación experimental sobre algoritmos de deduplicación adaptativa de eventos en streaming.
+Experimental study of adaptive deduplication algorithms for streaming events.
 
-El objetivo es comparar diferentes algoritmos bajo distintos escenarios de carga, evaluando su capacidad de detección de duplicados, consumo de memoria y rendimiento.
+The objective is to compare different algorithms under changing workload scenarios, evaluating their duplicate detection capabilities, memory consumption, and processing performance.
 
-Se utilizará [LinearRoad](https://github.com/antonis-papaioannou/linearRoad) como generador de eventos.
+The [LinearRoad benchmark](https://github.com/antonis-papaioannou/linearRoad) is used to generate the original event streams.
 
-## 2. Estructura del proyecto
+The experimental framework introduces controlled duplicates into these streams and evaluates different deduplication algorithms using a common ground truth and benchmarking infrastructure.
+
+## 2. Project Structure
 
 ```text
 AdaptiveDeduplicationStudy-/
 │
 ├── external/
-│   └── linearRoad/       # Generador LinearRoad
+│   └── linearRoad/       # LinearRoad generator (Git submodule)
 │
 ├── data/
-│   ├── raw/              # Datos originales
-│   └── processed/        # Trazas con duplicados y datos procesados
+│   ├── raw/              # Original generated traces
+│   └── processed/        # Traces with injected duplicates
 │
-├── scenarios/            # Configuración de escenarios experimentales
+├── scenarios/            # Experimental scenario configurations
 │
 ├── src/
 │   ├── data/
 │   │   ├── parser.py
 │   │   └── duplicate_injector.py
 │   │
-│   ├── benchmark/        # Runner y cálculo de métricas
-│   ├── baselines/        # Algoritmos de referencia
-│   └── adapters/         # Integración de algoritmos
+│   ├── adapters/
+│   │   ├── base.py       # Common algorithm interface
+│   │   └── registry.py   # Algorithm registration and creation
+│   │
+│   ├── benchmark/
+│   │   ├── runner.py
+│   │   ├── metrics.py
+│   │   └── repeated_runner.py
+│   │
+│   └── baselines/
+│       └── exact_dedup.py
 │
 ├── results/
-│   ├── raw/
-│   ├── summary/
-│   └── plots/
+│   ├── raw/              # Individual benchmark results
+│   ├── summary/          # Summary tables
+│   ├── plots/            # Generated visualizations
+│   └── experiments/      # Repeated experiment outputs
 │
-├── main.py
-├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## 3. Requisitos
+## 3. Requirements
 
 - Git
 - Java
 - Maven
 - Python 3
 
-Actualmente, los módulos de procesamiento de datos utilizan solamente la biblioteca estándar de Python.
+The current data processing and benchmarking modules use only the Python standard library.
 
-## 4. Preparación del proyecto
+## 4. Project Setup
 
-Clonar el repositorio principal y sus submódulos:
+Clone the main repository and its submodules:
 
 ```bash
 git clone --recurse-submodules https://github.com/TU_USUARIO/AdaptiveDeduplicationStudy-.git
@@ -61,95 +70,109 @@ git clone --recurse-submodules https://github.com/TU_USUARIO/AdaptiveDeduplicati
 cd AdaptiveDeduplicationStudy-
 ```
 
-Si ya se clonó el repositorio sin sus submódulos:
+If the repository was cloned without initializing its submodules:
 
 ```bash
 git submodule update --init --recursive
 ```
 
-## 5. Generación de datos con LinearRoad
+## 5. Generating Data with LinearRoad
 
-El generador se encuentra en:
+The LinearRoad generator is located at:
 
 ```text
 external/linearRoad/generator/
 ```
 
-### 5.1. Configuración inicial
+### 5.1. Initial configuration
 
-Entrar al directorio del generador:
+Enter the generator directory:
 
 ```bash
 cd external/linearRoad/generator
 ```
 
-El repositorio presenta una discrepancia entre la clase principal configurada en Maven y el paquete real de la clase `Main`.
+The repository contains a mismatch between the main class configured in Maven and the actual package declared in the source code.
 
-Para corregirla localmente:
+The configured class is:
+
+```text
+linearroad_generator_v2.Main
+```
+
+The actual class is:
+
+```text
+lr_generator.Main
+```
+
+Apply the local correction:
 
 ```bash
 sed -i 's/linearroad_generator_v2.Main/lr_generator.Main/' pom.xml
 ```
 
-Comprobar el cambio:
+Verify the change:
 
 ```bash
 grep -n mainClass pom.xml
 ```
 
-Compilar el proyecto:
+Compile the generator:
 
 ```bash
 mvn clean package
 ```
 
-### 5.2. Ejecutar una simulación
+**Note:** This correction is local to the submodule and does not modify the original LinearRoad repository.
 
-Regresar a la raíz del proyecto antes de preparar los directorios o ejecutar los comandos:
+### 5.2. Running a simulation
+
+Return to the main project directory:
 
 ```bash
 cd ../../..
 ```
 
-Crear el directorio de salida:
+Create the output directory:
 
 ```bash
 mkdir -p data/raw
 ```
 
-Entrar nuevamente al generador:
+Enter the generator directory:
 
 ```bash
 cd external/linearRoad/generator
 ```
 
-Ejecutar una simulación de prueba:
+Run a test simulation:
 
 ```bash
 mvn exec:java -Dexec.args="-x 1 -d 300 -v 200 -s -f ../../../data/raw/linearroad-small.dat"
 ```
 
-Parámetros utilizados:
+Parameters:
 
-| Parámetro | Descripción |
+| Parameter | Description |
 |---|---|
-| `-x 1` | Una autopista |
-| `-d 300` | Duración solicitada de la simulación |
-| `-v 200` | Vehículos por autopista |
-| `-s` | Modo de simulación |
-| `-f` | Archivo de salida |
+| `-x 1` | One expressway |
+| `-d 300` | Requested simulation duration |
+| `-v 200` | Vehicles per expressway |
+| `-s` | Simulation mode |
+| `-f` | Output file |
 
-**Nota:** Se utiliza `-v 200` en esta prueba porque valores pequeños pueden provocar un error de división entera durante la inicialización de vehículos. El generador muestra una duración de 301 segundos al utilizar `-d 300`.
+**Note:** The test uses `-v 200` because smaller values can cause an integer division error during vehicle initialization. The generator reports a duration of 301 seconds when using `-d 300`.
 
-El generador escribe los eventos en el archivo de salida. Para evitar acumular datos de ejecuciones anteriores, eliminar el archivo antes de repetir una simulación:
+The generator appends data to the output file. Remove the previous file before generating a new trace:
 
 ```bash
 rm -f ../../../data/raw/linearroad-small.dat
 ```
 
-### 5.3. Comprobar los datos generados
+### 5.3. Checking the generated data
 
-Desde el directorio `external/linearRoad/generator`:
+From the `external/linearRoad/generator` directory:
 
 ```bash
 ls -lh ../../../data/raw/
@@ -157,91 +180,108 @@ wc -l ../../../data/raw/linearroad-small.dat
 head -n 20 ../../../data/raw/linearroad-small.dat
 ```
 
-Primera generación de prueba:
+Initial test generation:
 
-- Reportes generados: 59.616.
-- Tamaño aproximado: 2,5 MB.
-- Formato: CSV.
-- Tipo de evento observado: `0` (reporte de posición).
+- Position reports: 59,616.
+- Approximate file size: 2.5 MB.
+- Format: CSV.
+- Observed event type: `0` (position report).
 
-## 6. Procesamiento de eventos
+## 6. Event Processing
 
-### 6.1. Formato de los eventos
+### 6.1. Event format
 
-LinearRoad genera registros con 15 campos:
+LinearRoad generates records with 15 fields:
 
-| Campo | Descripción |
+| Field | Description |
 |---|---|
-| `type` | Tipo de evento |
-| `time` | Tiempo del evento |
-| `vid` | Identificador del vehículo |
-| `speed` | Velocidad |
-| `xway` | Autopista |
-| `lane` | Carril |
-| `direction` | Dirección |
-| `segment` | Segmento |
-| `position` | Posición |
-| `qid` | Identificador de consulta |
-| `sinit` | Inicio del segmento |
-| `send` | Fin del segmento |
-| `dow` | Día de la semana |
-| `tod` | Hora del día |
-| `day` | Día |
+| `type` | Event type |
+| `time` | Event generation time |
+| `vid` | Vehicle identifier |
+| `speed` | Vehicle speed |
+| `xway` | Expressway identifier |
+| `lane` | Lane |
+| `direction` | Travel direction |
+| `segment` | Road segment |
+| `position` | Vehicle position |
+| `qid` | Query identifier |
+| `sinit` | Segment start |
+| `send` | Segment end |
+| `dow` | Day of week |
+| `tod` | Time of day |
+| `day` | Day |
 
-Dos eventos del mismo vehículo no necesariamente son duplicados. Cada reporte de posición puede representar un estado diferente del vehículo.
+Two reports from the same vehicle are not necessarily duplicates. Each position report can represent a different state of the vehicle.
 
-La identidad inicial de un evento se define utilizando sus 15 campos originales. Por tanto, una copia exacta de un reporte se considera duplicada, aunque llegue posteriormente.
+The initial event identity is defined using all 15 original fields. Therefore, an exact copy of a report is considered a duplicate, even when it arrives later.
 
 ### 6.2. Parser
 
-Archivo:
+File:
 
 ```text
 src/data/parser.py
 ```
 
-Ejecutar desde la raíz del proyecto:
+Run from the project root:
 
 ```bash
 python3 src/data/parser.py data/raw/linearroad-small.dat
 ```
 
-Mostrar más eventos:
+Display more events:
 
 ```bash
 python3 src/data/parser.py data/raw/linearroad-small.dat --preview 10
 ```
 
-El parser:
+The parser:
 
-- Lee los registros incrementalmente.
-- Valida que cada registro tenga exactamente 15 campos.
-- Comprueba que todos los campos sean enteros.
-- Representa los registros mediante `LinearRoadEvent`.
-- No realiza deduplicación.
+- Reads records incrementally.
+- Validates that each record contains exactly 15 fields.
+- Checks that all fields are integers.
+- Represents records using `LinearRoadEvent`.
+- Does not perform deduplication.
 
-Primera validación:
+Initial validation:
 
 ```text
 Total events: 59616
 Event types: {0: 59616}
 ```
 
-## 7. Inyección controlada de duplicados
+### 6.3. Original trace audit
 
-Archivo:
+Before injecting duplicates, the original trace is checked for repeated event identities.
+
+The audit uses the 15 original fields as the identity key.
+
+Initial audit:
+
+| Metric | Result |
+|---|---:|
+| Total events | 59,616 |
+| Distinct events | 59,616 |
+| Repeated event identities | 0 |
+| Additional repeated occurrences | 0 |
+
+This confirms that the initial LinearRoad trace contains no repeated event identities under the selected definition.
+
+## 7. Controlled Duplicate Injection
+
+File:
 
 ```text
 src/data/duplicate_injector.py
 ```
 
-LinearRoad no proporciona etiquetas de duplicados para este experimento. Por ello, se implementó un inyector que selecciona eventos originales y genera copias controladas.
+LinearRoad does not provide duplicate labels for this experiment. Therefore, a custom injector selects original events and generates controlled copies.
 
-El inyector conserva el contenido de los 15 campos originales y agrega metadatos para identificar cada llegada.
+The injector preserves all 15 original event fields and adds metadata to identify each arrival.
 
-### 7.1. Comando de ejecución
+### 7.1. Execution command
 
-Desde la raíz del proyecto:
+From the project root:
 
 ```bash
 python3 -m src.data.duplicate_injector \
@@ -252,61 +292,57 @@ python3 -m src.data.duplicate_injector \
     --seed 42
 ```
 
-### 7.2. Parámetros
+### 7.2. Parameters
 
-| Parámetro | Descripción | Valor por defecto |
+| Parameter | Description | Default |
 |---|---|---:|
-| `--input` | Archivo original de LinearRoad | Obligatorio |
-| `--output` | Archivo de salida | Obligatorio |
-| `--duplicate-fraction` | Fracción de eventos originales seleccionados para duplicación | 0.10 |
-| `--delay-seconds` | Retraso aplicado a cada copia | 10 |
-| `--seed` | Semilla aleatoria para reproducibilidad | 42 |
+| `--input` | Original LinearRoad trace | Required |
+| `--output` | Generated output trace | Required |
+| `--duplicate-fraction` | Fraction of original events selected for duplication | 0.10 |
+| `--delay-seconds` | Delay applied to each duplicate | 10 |
+| `--seed` | Random seed for reproducibility | 42 |
 
-### 7.3. ¿Cómo se seleccionan los duplicados?
+### 7.3. Duplicate selection
 
-El programa selecciona aleatoriamente una cantidad exacta de eventos originales, sin reemplazo.
+The injector randomly selects an exact number of original events without replacement.
 
-La cantidad se calcula mediante:
+The number of duplicates is calculated as:
 
 \[
 D = \lfloor N \cdot p \rfloor
 \]
 
-Donde:
+Where:
 
-- \(N\): cantidad de eventos originales.
-- \(p\): fracción de eventos que se desea duplicar.
-- \(D\): cantidad de duplicados que se inyectarán.
+- \(N\): number of original events.
+- \(p\): fraction of original events selected for duplication.
+- \(D\): number of injected duplicates.
 
-Por ejemplo, para la primera traza:
-
-\[
-N = 59616
-\]
+For the initial trace:
 
 \[
-p = 0.10
+N = 59616,\qquad p = 0.10
 \]
 
 \[
 D = \lfloor 59616 \cdot 0.10 \rfloor = 5961
 \]
 
-Cada evento seleccionado recibe exactamente una copia. No se generan copias adicionales de duplicados.
+Each selected event receives exactly one copy. Duplicates are not duplicated again.
 
-La semilla aleatoria permite reproducir la misma selección de eventos al utilizar los mismos datos y parámetros.
+The random seed makes the selection reproducible when the same input and parameters are used.
 
-### 7.4. ¿Cómo se generan los retrasos?
+### 7.4. Duplicate delays
 
-Actualmente se utiliza un **retraso constante**.
+The current implementation uses a **constant delay**.
 
-El evento original mantiene su tiempo de generación:
+The original event retains its generation time:
 
 \[
 arrival\_time_{original} = event\_time
 \]
 
-La copia se programa para llegar después:
+The duplicate is scheduled to arrive later:
 
 \[
 arrival\_time_{duplicate}
@@ -314,45 +350,43 @@ arrival\_time_{duplicate}
 event\_time + delay
 \]
 
-Por ejemplo, con `--delay-seconds 10`:
+Example with `--delay-seconds 10`:
 
-| Evento | Tiempo original | Tiempo de llegada | Etiqueta |
+| Event | Original event time | Arrival time | Label |
 |---|---:|---:|---|
-| A original | 20 | 20 | Nuevo |
-| B original | 21 | 21 | Nuevo |
-| A copia | 20 | 30 | Duplicado |
+| A original | 20 | 20 | New |
+| B original | 21 | 21 | New |
+| A duplicate | 20 | 30 | Duplicate |
 
-La copia conserva exactamente los 15 campos del evento original. Únicamente cambia su tiempo de llegada en los metadatos experimentales.
+The duplicate preserves the exact 15 original event fields. Only its arrival time in the experimental metadata changes.
 
-El campo `event_time` representa el tiempo original del evento, mientras que `arrival_time` representa cuándo llega al sistema de deduplicación.
+Two time concepts are distinguished:
 
-**Importante:** el retraso actual es determinista y fijo. Todavía no se implementan distribuciones aleatorias de retrasos.
+- `event_time`: original generation time contained in the event.
+- `arrival_time`: when the event reaches the deduplication system.
 
-En futuras versiones se podrán incorporar:
+**Important:** The current delay is deterministic and fixed. Random delay distributions have not been implemented yet.
 
-- Retraso constante.
-- Retraso uniforme.
-- Retraso de cola larga.
-- Distribuciones configurables para simular duplicados tardíos.
+Future extensions may include constant, uniform, and long-tailed delay distributions, as well as configurable distributions for late duplicates.
 
-### 7.5. Metadatos de la traza resultante
+### 7.5. Output metadata
 
-El archivo de salida contiene los 15 campos originales y seis metadatos adicionales:
+The output trace contains the 15 original fields plus six additional metadata fields:
 
-| Campo | Descripción |
+| Field | Description |
 |---|---|
-| `arrival_id` | Identificador único de cada llegada |
-| `arrival_time` | Tiempo de llegada al sistema |
-| `source_event_id` | Identificador del evento original |
-| `is_duplicate` | `0` si es original, `1` si es duplicado |
-| `duplicate_of` | Identificador del evento original copiado |
-| `source_line` | Línea de origen en el archivo original |
+| `arrival_id` | Unique identifier for each arrival |
+| `arrival_time` | Arrival time at the system |
+| `source_event_id` | Identifier of the original event |
+| `is_duplicate` | `0` for original, `1` for injected duplicate |
+| `duplicate_of` | Identifier of the original event being copied |
+| `source_line` | Original input file line number |
 
-Los algoritmos recibirán exclusivamente los 15 campos originales. Los metadatos serán utilizados por el evaluador para conocer el ground truth y calcular las métricas.
+The algorithms receive only the 15 original event fields and the simulated arrival time. Ground-truth labels and other evaluation metadata are not exposed to the algorithms.
 
-### 7.6. Archivos generados
+### 7.6. Generated files
 
-La ejecución produce:
+The injection process produces:
 
 ```text
 data/
@@ -364,9 +398,9 @@ data/
     └── linearroad-injected.json
 ```
 
-El archivo JSON contiene un manifiesto con los parámetros y cantidades utilizados para generar la traza.
+The JSON manifest records the input file, output file, number of original events, number of injected duplicates, delay, seed, and identity fields.
 
-### 7.7. Verificar la traza
+### 7.7. Verifying the generated trace
 
 ```bash
 wc -l data/processed/linearroad-injected.csv
@@ -376,62 +410,424 @@ head -n 5 data/processed/linearroad-injected.csv
 cat data/processed/linearroad-injected.json
 ```
 
-Primera ejecución de prueba:
+Initial injection results:
 
-| Métrica | Resultado |
+| Metric | Result |
 |---|---:|
-| Eventos originales | 59.616 |
-| Duplicados inyectados | 5.961 |
-| Total de llegadas | 65.577 |
-| Fracción de duplicados respecto a originales | 9,9989% |
-| Fracción de duplicados respecto al flujo final | 9,0901% |
-| Retraso aplicado | 10 segundos |
-| Semilla | 42 |
+| Original events | 59,616 |
+| Injected duplicates | 5,961 |
+| Total arrivals | 65,577 |
+| Duplicates / original events | 9.9989% |
+| Duplicates / total arrivals | 9.0901% |
+| Applied delay | 10 seconds |
+| Random seed | 42 |
 
-La fracción de duplicados respecto al flujo final se calcula como:
+The duplicate fraction relative to the final stream is calculated as:
 
 \[
 \frac{D}{N+D}
 \]
 
-Por eso, inyectar duplicados equivalentes al 10% de los originales no significa que el 10% del flujo final esté compuesto por duplicados.
+Therefore, selecting 10% of original events for duplication results in approximately 9.09% duplicates in the final stream.
 
-## 8. Métricas de evaluación previstas
+## 8. Common Deduplication Interface
 
-| Métrica | Descripción |
+Files:
+
+```text
+src/adapters/base.py
+src/adapters/registry.py
+```
+
+A common interface is used to standardize how deduplication algorithms interact with the benchmark.
+
+Each algorithm must implement:
+
+| Method | Responsibility |
 |---|---|
-| Duplicate coverage | Proporción de duplicados reales correctamente detectados |
-| False Positive Rate (FPR) | Proporción de eventos nuevos incorrectamente descartados como duplicados |
-| Memory usage | Memoria utilizada por la estructura y el mecanismo de adaptación |
-| Throughput | Cantidad de eventos procesados por segundo |
-| Processing latency | Latencia de procesamiento, incluyendo promedio y percentiles |
+| `process(event_key, arrival_time)` | Process an event and classify it as new or duplicate |
+| `reset()` | Reset the internal state before a new run |
+| `memory_usage_bytes()` | Report estimated memory usage, when measurable |
+| `get_stats()` | Return optional algorithm-specific statistics |
 
-Se distinguirá entre la cobertura de duplicados dentro de la ventana de retención y la cobertura global respecto a todos los duplicados inyectados.
+The common return convention is:
 
-El baseline exacto utilizará un conjunto de identificadores almacenados para detectar duplicados sin errores probabilísticos.
+- `True`: the event was classified as a duplicate.
+- `False`: the event was classified as new.
 
-## 9. Estado del desarrollo
+The event key consists of the 15 original LinearRoad fields. The arrival time is supplied separately because temporal filters may require it.
 
-- [x] Creación del repositorio principal.
-- [x] Incorporación del repositorio LinearRoad.
-- [x] Corrección local de la clase principal configurada en Maven.
-- [x] Compilación del generador.
-- [x] Primera generación de datos de prueba.
-- [x] Implementación del parser de eventos.
-- [x] Validación del formato de los registros.
-- [x] Implementación del inyector de duplicados.
-- [x] Generación de una traza con duplicados controlados.
-- [ ] Implementación del baseline exacto.
-- [ ] Implementación del evaluador y cálculo de métricas.
-- [ ] Integración de los algoritmos de deduplicación.
-- [ ] Implementación de escenarios de carga variables.
-- [ ] Ejecución de experimentos comparativos.
-- [ ] Análisis y visualización de resultados.
+The algorithm does not receive ground-truth labels such as `is_duplicate` or `duplicate_of`.
 
-## 10. Referencias
+### 8.1. Algorithm registry
+
+The registry allows the benchmark to instantiate an algorithm by name.
+
+Current registered algorithm:
+
+```text
+exact
+```
+
+Example:
+
+```python
+from src.adapters.registry import create_algorithm
+
+algorithm = create_algorithm("exact", seed=1000)
+```
+
+Each repetition creates a fresh algorithm instance to prevent state from previous executions from affecting subsequent results.
+
+**Note:** The common interface and registry are implemented and validated with the exact baseline. Integration of the remaining algorithms is still pending.
+
+## 9. Exact Deduplication Baseline
+
+File:
+
+```text
+src/baselines/exact_dedup.py
+```
+
+An exact deduplication baseline is implemented using a Python `set` to retain all distinct event identities received.
+
+For each incoming event:
+
+- If its identity has not been seen before, it is stored and accepted.
+- If its identity is already stored, it is classified as a duplicate.
+
+The baseline uses the 15 original event fields to identify events. It does not use `is_duplicate`, `source_event_id`, or `duplicate_of` to make decisions.
+
+This baseline provides exact detection under the selected event identity definition, without false positives or false negatives.
+
+It maintains the complete history and does not implement time-based expiration or a memory limit. Consequently, its memory consumption grows with the number of distinct events.
+
+### 9.1. Running the baseline once
+
+From the project root:
+
+```bash
+python3 -m src.benchmark.runner \
+    --algorithm exact \
+    --algorithm-seed 1000 \
+    --input data/processed/linearroad-injected.csv
+```
+
+The benchmark produces:
+
+```text
+results/
+├── raw/
+│   └── exact-baseline.json
+│
+└── summary/
+    └── exact-baseline.csv
+```
+
+## 10. Repeated Benchmark Experiments
+
+File:
+
+```text
+src/benchmark/repeated_runner.py
+```
+
+The repeated runner executes the selected algorithm over multiple duplicate-injection realizations and automatically aggregates the results.
+
+The number of repetitions is configurable through the command line. No fixed repetition count is imposed by the implementation.
+
+### 10.1. Execution command
+
+Example using three repetitions:
+
+```bash
+python3 -m src.benchmark.repeated_runner \
+    --algorithm exact \
+    --repetitions 3 \
+    --seed 42 \
+    --algorithm-seed 1000 \
+    --duplicate-fraction 0.10 \
+    --delay-seconds 10 \
+    --output-dir results/experiments/exact_test
+```
+
+The output directory must be new or empty. Existing non-empty directories are not overwritten.
+
+### 10.2. Parameters
+
+| Parameter | Description |
+|---|---|
+| `--algorithm` | Registered algorithm to execute |
+| `--repetitions` | Number of experimental repetitions; required |
+| `--seed` | Base seed for duplicate injection |
+| `--algorithm-seed` | Base seed for internal algorithm randomness |
+| `--duplicate-fraction` | Fraction of original events selected for duplication |
+| `--delay-seconds` | Duplicate arrival delay |
+| `--input` | Original LinearRoad trace |
+| `--output-dir` | Directory for experimental results |
+| `--keep-traces` | Retain generated traces instead of deleting temporary files |
+
+The default input is:
+
+```text
+data/raw/linearroad-small.dat
+```
+
+### 10.3. Seed management
+
+Two independent seed sequences are used.
+
+**Trace seed:** controls which original events are selected for duplication.
+
+**Algorithm seed:** controls internal random decisions made by the algorithm, when applicable.
+
+For example, with:
+
+```text
+--repetitions 3
+--seed 42
+--algorithm-seed 1000
+```
+
+The generated seeds are:
+
+| Repetition | Trace seed | Algorithm seed |
+|---:|---:|---:|
+| 1 | 42 | 1000 |
+| 2 | 43 | 1001 |
+| 3 | 44 | 1002 |
+
+For each repetition:
+
+1. A new duplicate-injection realization is generated.
+2. A fresh algorithm instance is created.
+3. The algorithm processes the generated trace.
+4. Individual metrics are recorded.
+5. The results are saved before proceeding to the next repetition.
+
+### 10.4. Experimental comparability
+
+All algorithms must be evaluated using the same original LinearRoad trace and the same duplicate-injection configurations.
+
+Using the same base trace seed, number of repetitions, duplicate fraction, and delay produces the same sequence of injection realizations.
+
+SHA-256 hashes are calculated for the original trace and each generated trace. These hashes allow verification that different algorithms are evaluated against identical input traces.
+
+For algorithms that use internal randomness, the algorithm seed sequence is also recorded separately.
+
+**Important:** The current repetitions represent different duplicate-injection realizations derived from the same original LinearRoad trace. They are not independent traffic simulations.
+
+### 10.5. Generated results
+
+The repeated runner produces:
+
+```text
+results/
+└── experiments/
+    └── exact_test/
+        │
+        ├── runs/
+        │   ├── repetition_001.json
+        │   ├── repetition_001.csv
+        │   ├── repetition_002.json
+        │   ├── repetition_002.csv
+        │   └── ...
+        │
+        ├── manifests/
+        │   ├── repetition_001.json
+        │   ├── repetition_002.json
+        │   └── ...
+        │
+        ├── repetitions.csv
+        ├── summary.csv
+        └── summary.json
+```
+
+Individual generated traces are deleted after each repetition by default to reduce disk usage.
+
+To retain them, add:
+
+```bash
+--keep-traces
+```
+
+### 10.6. Statistical aggregation
+
+The repeated runner calculates the following descriptive statistics for each metric:
+
+- Arithmetic mean.
+- Sample standard deviation.
+- Median.
+- Minimum.
+- Maximum.
+
+The sample standard deviation uses \(n-1\) in its denominator.
+
+When only one repetition is executed, sample standard deviation is reported as unavailable.
+
+The aggregation is performed independently for each metric.
+
+The main output files are:
+
+| File | Description |
+|---|---|
+| `runs/` | Individual benchmark results |
+| `manifests/` | Seeds, parameters and trace hashes |
+| `repetitions.csv` | Consolidated individual results |
+| `summary.csv` | Aggregated statistics |
+| `summary.json` | Experiment configuration and complete summary |
+
+The final number of repetitions for the research experiments has not yet been established. It will be selected during the experimental design stage.
+
+### 10.7. Initial repeated baseline validation
+
+The common interface and repeated runner were tested using:
+
+- 3 repetitions.
+- Original LinearRoad trace with 59,616 events.
+- Duplicate fraction of 10% of original events.
+- Constant duplicate delay of 10 seconds.
+- Trace seeds: 42, 43 and 44.
+- Algorithm seeds: 1000, 1001 and 1002.
+
+All three executions produced the expected classification:
+
+| Metric | Result per repetition |
+|---|---:|
+| Events processed | 65,577 |
+| True Positives | 5,961 |
+| False Positives | 0 |
+| True Negatives | 59,616 |
+| False Negatives | 0 |
+| Duplicate coverage | 100% |
+| FPR | 0% |
+| FNR | 0% |
+
+The different trace hashes confirmed that the random seeds produced different duplicate-injection realizations.
+
+Initial throughput measurements:
+
+| Trace seed | Throughput |
+|---:|---:|
+| 42 | 329,036.46 events/s |
+| 43 | 321,119.02 events/s |
+| 44 | 332,977.27 events/s |
+| Mean | 327,710.92 events/s |
+
+These results validate the repeated execution workflow. They are preliminary measurements from three runs and should not be treated as final comparative performance results.
+
+## 11. Evaluation Metrics
+
+The benchmark calculates the following classification metrics:
+
+| Metric | Description |
+|---|---|
+| Duplicate coverage | Fraction of actual duplicates correctly detected |
+| False Positive Rate (FPR) | Fraction of original events incorrectly classified as duplicates |
+| False Negative Rate (FNR) | Fraction of actual duplicates not detected |
+| Precision | Fraction of duplicate predictions that are correct |
+| Accuracy | Fraction of all correct predictions |
+
+The confusion matrix is defined as follows:
+
+| | Actual duplicate | Actual original |
+|---|---|---|
+| Predicted duplicate | True Positive (TP) | False Positive (FP) |
+| Predicted new | False Negative (FN) | True Negative (TN) |
+
+The main formulas are:
+
+\[
+Duplicate\ Coverage = \frac{TP}{TP+FN}
+\]
+
+\[
+FPR = \frac{FP}{FP+TN}
+\]
+
+\[
+FNR = \frac{FN}{TP+FN}
+\]
+
+\[
+Precision = \frac{TP}{TP+FP}
+\]
+
+\[
+Accuracy = \frac{TP+TN}{N}
+\]
+
+### 11.1. Performance metrics
+
+| Metric | Description |
+|---|---|
+| Throughput | End-to-end events processed per second, including CSV reading and parsing |
+| Algorithm throughput | Events processed per second based on accumulated algorithm operation time |
+| Average latency | Average membership lookup and insertion time |
+| P50 latency | Median operation latency |
+| P95 latency | 95th percentile operation latency |
+| P99 latency | 99th percentile operation latency |
+| Estimated structure memory | Estimated memory retained by the deduplication data structure and its event keys |
+
+Latency is measured around each algorithm operation using a high-resolution performance timer. It excludes CSV parsing and file I/O.
+
+Memory estimates depend on the implementation and its measurement capabilities. Total process memory (RSS) is a separate measurement and should not be confused with the memory retained by the deduplication structure.
+
+## 12. Planned Experimental Scenarios
+
+The algorithms will be compared using equivalent input traces and controlled experimental conditions.
+
+Planned workload scenarios include:
+
+1. Short duplicate delays and constant event rate.
+2. Long-tailed duplicate delays.
+3. Sudden increase in event arrival rate.
+4. Decrease in event arrival rate.
+5. Bursts of duplicate events.
+6. Tight memory constraints.
+7. Combined changing workloads.
+
+Future experiments will also distinguish query frequency from membership likelihood so that their effects are not attributed solely to event arrival rate.
+
+Memory accounting should include the deduplication structure and adaptation-related monitoring state.
+
+Results will be interpreted with respect to both the retained window and the full injected duplicate ground truth.
+
+## 13. Development Status
+
+- [x] Create the main GitHub repository.
+- [x] Add LinearRoad as a Git submodule.
+- [x] Document the local Maven main-class correction.
+- [x] Compile the LinearRoad generator.
+- [x] Generate the first test trace.
+- [x] Implement the LinearRoad parser.
+- [x] Validate the original event format.
+- [x] Audit the original trace for repeated identities.
+- [x] Implement controlled duplicate injection.
+- [x] Generate a trace with controlled duplicates.
+- [x] Implement the exact deduplication baseline.
+- [x] Implement classification and performance metrics.
+- [x] Define the common algorithm interface.
+- [x] Implement the algorithm registry.
+- [x] Adapt the exact baseline to the common interface.
+- [x] Implement configurable repeated executions.
+- [x] Separate trace and algorithm random seeds.
+- [x] Implement statistical aggregation.
+- [x] Validate repeated baseline execution.
+- [ ] Integrate TLBF.
+- [ ] Integrate Scalable Bloom Filter.
+- [ ] Integrate BSBF, BSBFSD and RLBSBF.
+- [ ] Implement configurable delay distributions.
+- [ ] Implement changing workload scenarios.
+- [ ] Add memory-constrained experiments.
+- [ ] Establish the final number of experimental repetitions.
+- [ ] Execute comparative experiments.
+- [ ] Analyze and visualize results.
+
+## 14. References
 
 - [LinearRoad Benchmark](https://github.com/antonis-papaioannou/linearRoad)
 - [Time-limited Bloom Filter (TLBF)](https://github.com/RedisBloom/RedisBloom/tree/AgePartitionedBF)
 - [BoomFilters](https://github.com/tylertreat/BoomFilters)
-- [BSBF, BSBFSD y RLBSBF](https://github.com/jparkie/PDD)
+- [BSBF, BSBFSD and RLBSBF](https://github.com/jparkie/PDD)
 - [Age-Partitioned Bloom Filters](https://github.com/CrowdStrike/apbf)

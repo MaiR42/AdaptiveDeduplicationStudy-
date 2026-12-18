@@ -8,7 +8,10 @@ from pathlib import Path
 from time import perf_counter_ns
 
 from src.data.parser import FIELD_NAMES
-from src.baselines.exact_dedup import ExactDeduplicator
+from src.adapters.registry import (
+    create_algorithm,
+    available_algorithms,
+)
 from src.benchmark.metrics import (
     calculate_metrics,
     calculate_latency_metrics,
@@ -27,7 +30,12 @@ METADATA_FIELDS = (
 EXPECTED_HEADER = list(METADATA_FIELDS) + list(FIELD_NAMES)
 
 
-def run_benchmark(input_path, output_json, output_csv):
+def run_benchmark(
+    input_path,
+    output_json,
+    output_csv,
+    algorithm=None,
+):
     """
     Execute the exact deduplication baseline against
     a trace containing controlled duplicate events.
@@ -49,8 +57,10 @@ def run_benchmark(input_path, output_json, output_csv):
     json_file.parent.mkdir(parents=True, exist_ok=True)
     csv_file.parent.mkdir(parents=True, exist_ok=True)
 
-    algorithm = ExactDeduplicator()
+    if algorithm is None:
+        algorithm = create_algorithm("exact")
 
+    algorithm.reset()
     tp = 0
     fp = 0
     tn = 0
@@ -141,7 +151,10 @@ def run_benchmark(input_path, output_json, output_csv):
             # Ground-truth labels are not passed to it.
             operation_start = perf_counter_ns()
 
-            predicted_duplicate = algorithm.process(event_key)
+            predicted_duplicate = algorithm.process(
+                event_key,
+                arrival_time,
+            )
 
             operation_end = perf_counter_ns()
 
@@ -198,10 +211,12 @@ def run_benchmark(input_path, output_json, output_csv):
     )
 
     # Memory measurement is performed after timing the run.
-    structure_memory = algorithm.memory_bytes
+    structure_memory = algorithm.memory_usage_bytes()
+    algorithm_stats = algorithm.get_stats()
 
     results = {
-        "algorithm": "ExactDeduplicator",
+        "algorithm": algorithm.name,
+        "algorithm_stats": algorithm_stats,
         "input_file": str(input_file),
         "events_processed": event_count,
 
@@ -280,13 +295,32 @@ def main():
         "--output-csv",
         default="results/summary/exact-baseline.csv",
     )
+    
+    parser.add_argument(
+    "--algorithm",
+    choices=available_algorithms(),
+    default="exact",
+    help="Deduplication algorithm to execute",
+)
+    parser.add_argument(
+        "--algorithm-seed",
+        type=int,
+        default=1000,
+        help="Random seed used internally by the algorithm",
+    )
 
     args = parser.parse_args()
+
+    algorithm = create_algorithm(
+        args.algorithm,
+        seed=args.algorithm_seed,
+    )
 
     results = run_benchmark(
         input_path=args.input,
         output_json=args.output_json,
         output_csv=args.output_csv,
+        algorithm=algorithm,
     )
 
     print("\n===== EXACT DEDUPLICATION BASELINE =====")
