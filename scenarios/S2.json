@@ -1,0 +1,20 @@
+{
+    "name": "S2",
+    "description": "Rate shift: as S1, arrival rate x3 after half of the trace.",
+    "duplicate_fraction": 0.1,
+    "rate": {
+        "factor": 1.0,
+        "step": {
+            "at_fraction": 0.5,
+            "multiplier": 3.0
+        }
+    },
+    "jitter": true,
+    "delay": {
+        "type": "exponential",
+        "mean_s": 2.0
+    },
+    "pattern": {
+        "type": "scattered"
+    }
+}

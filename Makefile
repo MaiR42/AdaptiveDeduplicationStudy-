@@ -14,7 +14,7 @@ REDIS_LOGFILE ?= /tmp/redis-tlbf.log
 
 VENV_PYTHON := .venv/bin/python
 
-.PHONY: help check setup submodules python-env build \
+.PHONY: help check setup submodules python-env build test ablation \
         build-pdd build-pdd-bridge build-boom build-tlbf \
         redis-start redis-stop clean
 
@@ -38,6 +38,8 @@ help:
 	@echo "  make build-tlbf     Compile modified RedisBloom"
 	@echo "  make redis-start    Start Redis with the TLBF module"
 	@echo "  make redis-stop     Stop the project's Redis instance"
+	@echo "  make test           Run injector unit tests"
+	@echo "  make ablation       Run the full S1-S7 ablation (needs Redis + bridges)"
 	@echo "  make clean          Remove regenerable build artifacts"
 	@echo ""
 	@echo "Experiments are executed directly through Python."
@@ -218,3 +220,14 @@ clean:
 	fi
 	@echo "Build artifacts removed."
 	@echo "Python environment and experimental results were preserved."
+
+
+# ==========================================
+# Tests and ablation
+# ==========================================
+
+test:
+	@$(VENV_PYTHON) -m unittest discover tests
+
+ablation:
+	@bash scripts/run_ablation.sh $(or $(REPS),10)

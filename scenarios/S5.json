@@ -1,0 +1,19 @@
+{
+    "name": "S5",
+    "description": "Tight memory: same trace model as S3; the memory budget is set on the algorithm (--memory-budget-bytes).",
+    "duplicate_fraction": 0.1,
+    "rate": {
+        "factor": 1.0
+    },
+    "jitter": true,
+    "delay": {
+        "type": "mixture",
+        "short_mean_s": 2.0,
+        "late_fraction": 0.1,
+        "late_min_s": 20.0,
+        "late_max_s": 60.0
+    },
+    "pattern": {
+        "type": "scattered"
+    }
+}

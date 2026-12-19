@@ -72,9 +72,15 @@ class ExactDeduplicator(DeduplicationAlgorithm):
 
         return deep_size(self.seen)
 
+    def close(self) -> None:
+        pass
+
     def get_stats(self) -> dict:
         return {
             "distinct_events_stored": self.distinct_events,
+            # Comparable figure for a compact implementation that
+            # stores one 64-bit hash per distinct identifier.
+            "nominal_compact_memory_bytes": self.distinct_events * 8,
             "new_events": self.new_events,
             "duplicates_detected": self.duplicates_detected,
         }

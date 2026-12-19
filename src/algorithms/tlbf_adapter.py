@@ -31,7 +31,7 @@ class TLBFAdapter(DeduplicationAlgorithm):
 
         self.capacity = capacity
         self.error_level = error_level
-        self.time_span_seconds = time_span_seconds
+        self.time_span_seconds = float(time_span_seconds)
 
         if capacity < 64:
             raise ValueError("TLBF capacity must be at least 64.")
@@ -39,7 +39,7 @@ class TLBFAdapter(DeduplicationAlgorithm):
         if error_level not in range(1, 6):
             raise ValueError("error_level must be between 1 and 5.")
 
-        if time_span_seconds < 1:
+        if time_span_seconds <= 0:
             raise ValueError("time_span_seconds must be positive.")
 
         # Every instance gets an independent Redis key.
@@ -88,7 +88,7 @@ class TLBFAdapter(DeduplicationAlgorithm):
                 "TIME",
                 self.error_level,
                 self.capacity,
-                self.time_span_seconds,
+                max(1, int(round(self.time_span_seconds))),
             )
         except RedisError as error:
             raise RuntimeError(
@@ -100,12 +100,34 @@ class TLBFAdapter(DeduplicationAlgorithm):
                 f"Unexpected APBF.RESERVE response: {response}"
             )
 
+        # APBF.RESERVE only accepts whole seconds; set the exact
+        # span (milliseconds) with the study's APBF.SETSPAN command.
+        self._set_span_ms(int(round(self.time_span_seconds * 1000)))
+
         self.initialized = True
         self.last_arrival_time_ms = None
 
         self.queries = 0
         self.new_events = 0
         self.duplicates_detected = 0
+
+    def _set_span_ms(self, span_ms: int) -> None:
+        try:
+            response = self.client.execute_command(
+                "APBF.SETSPAN",
+                self.key,
+                max(1, int(span_ms)),
+            )
+        except RedisError as error:
+            raise RuntimeError(
+                "APBF.SETSPAN failed. Rebuild RedisBloom from the "
+                f"study's fork (make build-tlbf): {error}"
+            ) from error
+
+        if response not in ("OK", b"OK", True):
+            raise RuntimeError(
+                f"Unexpected APBF.SETSPAN response: {response}"
+            )
 
     def process(
         self,
@@ -125,9 +147,9 @@ class TLBFAdapter(DeduplicationAlgorithm):
                 "TLBF must be initialized by calling reset()."
             )
 
-        # LinearRoad arrival_time is expressed in seconds.
+        # arrival_time is expressed in microseconds.
         # The logical clock of the C implementation uses milliseconds.
-        arrival_time_ms = int(arrival_time) * 1000
+        arrival_time_ms = int(arrival_time) // 1000
 
         if arrival_time_ms < 0:
             raise ValueError("Arrival time cannot be negative.")
@@ -207,6 +229,19 @@ class TLBFAdapter(DeduplicationAlgorithm):
         info = self._get_filter_info()
 
         return int(info["Size"])
+
+    def server_cpu_seconds(self):
+        """Cumulative user+system CPU of the Redis server process."""
+
+        try:
+            info = self.client.info("cpu")
+        except RedisError:
+            return None
+
+        return float(info["used_cpu_user"]) + float(info["used_cpu_sys"])
+
+    def current_window_seconds(self):
+        return float(self.time_span_seconds)
 
     def get_stats(self) -> dict:
         """Return filter configuration and runtime statistics."""

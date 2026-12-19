@@ -863,3 +863,52 @@ Future workload experiments should distinguish query frequency from membership l
 - [BoomFilters](https://github.com/tylertreat/BoomFilters)
 - [PDD fork: BSBF, BSBFSD, and RLBSBF](https://github.com/MaiR42/PDD)
 - [Age-Partitioned Bloom Filters](https://github.com/CrowdStrike/apbf)
+
+## Adaptive retention study (extension)
+
+This extension adds the components needed for the adaptive-retention
+evaluation of the paper.
+
+**TLBF fork (`external/TLBF`)**
+- `APBF.SETSPAN key span_ms`: changes the retention interval of a TIME
+  filter at runtime (used by the adaptive controller).
+- `targetGenerationSize` guards `tbs == 0` (several shifts in the same
+  millisecond), which previously caused a division by zero under bursts.
+
+**Scenarios and injector**
+- `scenarios/S1.json` ... `S7.json` define each test scenario
+  (rate profile, delay model, pattern). The injector accepts
+  `--scenario`; `--delay-seconds` keeps the original fixed-delay mode and
+  reproduces the previous traces exactly.
+- Arrival times are simulated ingestion times in **microseconds**
+  (`"arrival_time_unit": "us"` in the manifest). Older traces in seconds
+  are detected automatically by the runner.
+- Delay models: `constant`, `exponential`, `mixture` (late arrivals),
+  `drift` (mean changes at a point), `episode` (transient rise).
+
+**New algorithms**
+- `exact_ttl`: exact set with fixed time-to-live (`--window-seconds`).
+- `tlbf_adaptive`: TLBF + controller that sets W from observed duplicate
+  delays (sampled exact monitor) and an optional memory budget. See the
+  module docstring and `--help` for all parameters.
+- `tlbf` now accepts `--window-seconds` (fractional values allowed).
+
+**New measurements**
+- CPU: client CPU inside `process()` and Redis server CPU (TLBF).
+- `mean_memory_bytes` (steady state, preferred), `peak_memory_bytes`.
+- Per-run time series (`runs/repetition_XXX_timeseries.csv`): W, memory,
+  interval and cumulative coverage every `--timeseries-interval` seconds.
+
+**Running**
+```bash
+make test                          # injector tests
+make redis-start
+bash scripts/run_ablation.sh 10    # S1-S7 x configurations, 10 reps
+python -m scripts.plot_results --root results/ablation
+```
+Single run example:
+```bash
+python -m src.benchmark.repeated_runner --input data/raw/linearroad-small.dat \
+  --repetitions 10 --scenario scenarios/S6.json --algorithm tlbf_adaptive \
+  --output-dir results/ablation/S6/tlbf-adaptive
+```

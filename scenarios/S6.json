@@ -1,0 +1,18 @@
+{
+    "name": "S6",
+    "description": "Delay drift: exponential delays whose mean changes from 2 s to 8 s after half of the trace.",
+    "duplicate_fraction": 0.1,
+    "rate": {
+        "factor": 1.0
+    },
+    "jitter": true,
+    "delay": {
+        "type": "drift",
+        "mean_before_s": 2.0,
+        "mean_after_s": 8.0,
+        "at_fraction": 0.5
+    },
+    "pattern": {
+        "type": "scattered"
+    }
+}

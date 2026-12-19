@@ -8,7 +8,11 @@ import tempfile
 
 from pathlib import Path
 
-from src.data.duplicate_injector import inject_duplicates
+from src.data.duplicate_injector import inject_duplicates, load_scenario
+from src.benchmark.cli_options import (
+    add_algorithm_arguments,
+    algorithm_options,
+)
 from src.benchmark.runner import run_benchmark
 
 from src.adapters.registry import (
@@ -38,7 +42,15 @@ AGGREGATED_METRICS = [
     "p95_latency_ns",
     "p99_latency_ns",
     "estimated_structure_memory_bytes",
+    "peak_memory_bytes",
+    "mean_memory_bytes",
+    "mean_window_seconds",
     "distinct_events_stored",
+    "client_cpu_seconds",
+    "server_cpu_seconds",
+    "total_cpu_seconds",
+    "cpu_us_per_event",
+    "final_window_seconds",
 ]
 
 
@@ -97,8 +109,11 @@ def execute_repetition(
     input_hash: str,
     algorithm_name: str,
     algorithm_seed: int,
+    scenario: dict | None = None,
+    options: dict | None = None,
+    timeseries_interval_s: float = 5.0,
 ):
-    """Generate one trace and benchmark the exact baseline."""
+    """Generate one trace and benchmark the selected algorithm."""
 
     repetition_name = f"repetition_{repetition:03d}"
 
@@ -115,14 +130,16 @@ def execute_repetition(
         duplicate_fraction=duplicate_fraction,
         delay_seconds=delay_seconds,
         seed=trace_seed,
+        scenario=scenario,
     )
 
     trace_hash = sha256_file(trace_path)
 
-    # Run the already validated exact baseline.
+    # Run the selected algorithm with its configuration options.
     algorithm = create_algorithm(
         algorithm_name,
         seed=algorithm_seed,
+        **(options or {}),
     )
 
     result = run_benchmark(
@@ -130,6 +147,10 @@ def execute_repetition(
         output_json=str(run_dir / f"{repetition_name}.json"),
         output_csv=str(run_dir / f"{repetition_name}.csv"),
         algorithm=algorithm,
+        output_timeseries=str(
+            run_dir / f"{repetition_name}_timeseries.csv"
+        ),
+        timeseries_interval_s=timeseries_interval_s,
     )
 
     # Add experimental metadata to the benchmark result.
@@ -143,6 +164,13 @@ def execute_repetition(
         "injected_duplicates": injection_manifest[
             "injected_duplicates"
         ],
+        "scenario_name": (scenario or {}).get("name", "legacy"),
+        "delay_stats_seconds": injection_manifest["delay_stats_seconds"],
+        "algorithm_options": {
+            key: value
+            for key, value in (options or {}).items()
+            if value is not None
+        },
     })
     result["algorithm_seed"] = algorithm_seed # AGREGADO NEW
 
@@ -179,6 +207,12 @@ def execute_repetition(
             "duplicate_fraction_of_output"
         ],
         "identity_fields": injection_manifest["identity_fields"],
+        "scenario": injection_manifest["scenario"],
+        "arrival_time_unit": injection_manifest["arrival_time_unit"],
+        "delay_stats_seconds": injection_manifest["delay_stats_seconds"],
+        "mean_arrival_rate_events_per_second": injection_manifest[
+            "mean_arrival_rate_events_per_second"
+        ],
     }
 
     write_json(
@@ -313,6 +347,8 @@ def run_experiment(args):
         )
 
     input_hash = sha256_file(input_path)
+    scenario = load_scenario(args.scenario) if args.scenario else None
+    options = algorithm_options(args)
 
     all_results = []
     all_manifests = []
@@ -324,7 +360,12 @@ def run_experiment(args):
     print(f"Repetitions: {args.repetitions}")
     print(f"Base seed: {args.seed}")
     print(f"Duplicate fraction: {args.duplicate_fraction}")
-    print(f"Delay: {args.delay_seconds} seconds")
+    if scenario:
+        print(f"Scenario: {args.scenario} ({scenario.get('name')})")
+    else:
+        print(f"Delay: {args.delay_seconds} seconds (legacy mode)")
+    print(f"Algorithm options: "
+          f"{ {k: v for k, v in options.items() if v is not None} }")
     print(f"Keep generated traces: {args.keep_traces}")
     print()
 
@@ -360,6 +401,9 @@ def run_experiment(args):
                 input_hash=input_hash,
                 algorithm_name=args.algorithm,
                 algorithm_seed=algorithm_seed,
+                scenario=scenario,
+                options=options,
+                timeseries_interval_s=args.timeseries_interval,
             )
 
         else:
@@ -384,6 +428,9 @@ def run_experiment(args):
                     input_hash=input_hash,
                     algorithm_name=args.algorithm,
                     algorithm_seed=algorithm_seed,
+                    scenario=scenario,
+                    options=options,
+                    timeseries_interval_s=args.timeseries_interval,
                 )
 
         all_results.append(result)
@@ -409,7 +456,12 @@ def run_experiment(args):
         "input_file": str(input_path),
         "original_trace_sha256": input_hash,
         "duplicate_fraction": args.duplicate_fraction,
-        "delay_seconds": args.delay_seconds,
+        "delay_seconds": None if scenario else args.delay_seconds,
+        "scenario_file": args.scenario,
+        "scenario": scenario,
+        "algorithm_options": {
+            k: v for k, v in options.items() if v is not None
+        },
         "same_original_trace_for_all_repetitions": True,
         "generated_traces_kept": args.keep_traces,
         "standard_deviation": "Sample standard deviation (n-1)",
@@ -524,6 +576,22 @@ def main():
         default=1000,
         help="Base random seed for the algorithm",
     )
+
+    parser.add_argument(
+        "--scenario",
+        default=None,
+        help="Scenario JSON (scenarios/S1.json ...). Overrides "
+             "--duplicate-fraction and --delay-seconds.",
+    )
+
+    parser.add_argument(
+        "--timeseries-interval",
+        type=float,
+        default=5.0,
+        help="Sampling interval in seconds of arrival time (default 5)",
+    )
+
+    add_algorithm_arguments(parser)
 
     args = parser.parse_args()
 

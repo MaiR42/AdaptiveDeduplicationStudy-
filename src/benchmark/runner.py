@@ -5,12 +5,16 @@ import json
 import time
 
 from pathlib import Path
-from time import perf_counter_ns
+from time import perf_counter_ns, process_time_ns
 
 from src.data.parser import FIELD_NAMES
 from src.adapters.registry import (
     create_algorithm,
     available_algorithms,
+)
+from src.benchmark.cli_options import (
+    add_algorithm_arguments,
+    algorithm_options,
 )
 from src.benchmark.metrics import (
     calculate_metrics,
@@ -29,12 +33,53 @@ METADATA_FIELDS = (
 
 EXPECTED_HEADER = list(METADATA_FIELDS) + list(FIELD_NAMES)
 
+TIMESERIES_FIELDS = (
+    "t_s",
+    "events",
+    "interval_duplicates",
+    "interval_detected",
+    "interval_false_negatives",
+    "interval_false_positives",
+    "interval_coverage",
+    "cumulative_coverage",
+    "memory_bytes",
+    "window_s",
+)
+
+
+def trace_time_multiplier(input_file: Path) -> int:
+    """
+    Return the factor that converts the trace's arrival_time column to
+    microseconds. Traces produced by the current injector declare
+    "arrival_time_unit": "us" in their manifest; older traces (no
+    manifest field) used seconds.
+    """
+
+    manifest = input_file.with_suffix(".json")
+
+    if manifest.is_file():
+        try:
+            with manifest.open("r", encoding="utf-8") as file:
+                unit = json.load(file).get("arrival_time_unit", "s")
+        except (OSError, ValueError):
+            unit = "s"
+    else:
+        unit = "s"
+
+    if unit == "us":
+        return 1
+    if unit == "ms":
+        return 1_000
+    return 1_000_000
+
 
 def run_benchmark(
     input_path,
     output_json,
     output_csv,
     algorithm=None,
+    output_timeseries=None,
+    timeseries_interval_s=5.0,
 ):
     """
     Execute the exact deduplication baseline against
@@ -61,6 +106,46 @@ def run_benchmark(
         algorithm = create_algorithm("exact")
 
     algorithm.reset()
+
+    time_multiplier = trace_time_multiplier(input_file)
+    interval_us = int(timeseries_interval_s * 1_000_000)
+
+    timeseries = []
+    next_sample_us = None
+    interval_counts = {"dup": 0, "tp": 0, "fn": 0, "fp": 0}
+    peak_memory = None
+
+    def take_sample(now_us):
+        nonlocal peak_memory
+        memory = algorithm.memory_usage_bytes()
+        if memory is not None and (peak_memory is None or memory > peak_memory):
+            peak_memory = memory
+        duplicates = interval_counts["dup"]
+        total_duplicates = tp + fn
+        timeseries.append({
+            "t_s": now_us / 1_000_000,
+            "events": event_count,
+            "interval_duplicates": duplicates,
+            "interval_detected": interval_counts["tp"],
+            "interval_false_negatives": interval_counts["fn"],
+            "interval_false_positives": interval_counts["fp"],
+            "interval_coverage": (
+                interval_counts["tp"] / duplicates if duplicates else None
+            ),
+            "cumulative_coverage": (
+                tp / total_duplicates if total_duplicates else None
+            ),
+            "memory_bytes": memory,
+            "window_s": algorithm.current_window_seconds(),
+        })
+        for key in interval_counts:
+            interval_counts[key] = 0
+
+    last_original_us = None
+
+    server_cpu_start = algorithm.server_cpu_seconds()
+    client_cpu_ns = 0
+
     tp = 0
     fp = 0
     tn = 0
@@ -104,7 +189,7 @@ def run_benchmark(
                 )
 
             try:
-                arrival_time = int(row[1])
+                arrival_time = int(row[1]) * time_multiplier
                 ground_truth = int(row[3])
 
                 event_key = tuple(
@@ -147,8 +232,17 @@ def run_benchmark(
 
             last_arrival_time = arrival_time
 
+            # Periodic samples (memory, window, interval coverage) are
+            # taken outside the timed section.
+            if next_sample_us is None:
+                next_sample_us = arrival_time + interval_us
+            while arrival_time >= next_sample_us:
+                take_sample(next_sample_us)
+                next_sample_us += interval_us
+
             # The algorithm receives only the original event fields.
             # Ground-truth labels are not passed to it.
+            cpu_start = process_time_ns()
             operation_start = perf_counter_ns()
 
             predicted_duplicate = algorithm.process(
@@ -157,11 +251,24 @@ def run_benchmark(
             )
 
             operation_end = perf_counter_ns()
+            client_cpu_ns += process_time_ns() - cpu_start
 
             latency = operation_end - operation_start
 
             latencies_ns.append(latency)
             processing_time_ns += latency
+
+            if ground_truth == 0:
+                last_original_us = arrival_time
+
+            if ground_truth == 1:
+                interval_counts["dup"] += 1
+                if predicted_duplicate:
+                    interval_counts["tp"] += 1
+                else:
+                    interval_counts["fn"] += 1
+            elif predicted_duplicate:
+                interval_counts["fp"] += 1
 
             # Compare the prediction against ground truth.
             if ground_truth == 1 and predicted_duplicate:
@@ -179,6 +286,11 @@ def run_benchmark(
             event_count += 1
 
     end_time = perf_counter_ns()
+
+    server_cpu_end = algorithm.server_cpu_seconds()
+
+    if last_arrival_time is not None:
+        take_sample(last_arrival_time)
 
     elapsed_time_ns = end_time - start_time
     elapsed_seconds = elapsed_time_ns / 1_000_000_000
@@ -214,6 +326,44 @@ def run_benchmark(
     structure_memory = algorithm.memory_usage_bytes()
     algorithm_stats = algorithm.get_stats()
 
+    if structure_memory is not None and (
+        peak_memory is None or structure_memory > peak_memory
+    ):
+        peak_memory = structure_memory
+
+    # Mean memory while original events are still arriving: excludes the
+    # trace tail in which only late copies arrive and state drains.
+    steady = [
+        sample["memory_bytes"]
+        for sample in timeseries
+        if sample["memory_bytes"] is not None
+        and last_original_us is not None
+        and sample["t_s"] * 1_000_000 <= last_original_us
+    ]
+    mean_memory = sum(steady) / len(steady) if steady else None
+
+    windows = [
+        sample["window_s"] for sample in timeseries
+        if sample["window_s"] is not None
+    ]
+    mean_window = sum(windows) / len(windows) if windows else None
+
+    client_cpu_seconds = client_cpu_ns / 1_000_000_000
+    server_cpu_seconds = (
+        server_cpu_end - server_cpu_start
+        if server_cpu_start is not None and server_cpu_end is not None
+        else None
+    )
+    total_cpu_seconds = client_cpu_seconds + (server_cpu_seconds or 0.0)
+
+    if output_timeseries:
+        timeseries_file = Path(output_timeseries)
+        timeseries_file.parent.mkdir(parents=True, exist_ok=True)
+        with timeseries_file.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, fieldnames=list(TIMESERIES_FIELDS))
+            writer.writeheader()
+            writer.writerows(timeseries)
+
     results = {
         "algorithm": algorithm.name,
         "algorithm_stats": algorithm_stats,
@@ -231,7 +381,20 @@ def run_benchmark(
             algorithm_throughput
         ),
 
+        "client_cpu_seconds": client_cpu_seconds,
+        "server_cpu_seconds": server_cpu_seconds,
+        "total_cpu_seconds": total_cpu_seconds,
+        "cpu_us_per_event": (
+            total_cpu_seconds * 1_000_000 / event_count
+            if event_count else None
+        ),
+
         "estimated_structure_memory_bytes": structure_memory,
+        "peak_memory_bytes": peak_memory,
+        "mean_memory_bytes": mean_memory,
+        "mean_window_seconds": mean_window,
+        "final_window_seconds": algorithm.current_window_seconds(),
+        "arrival_time_multiplier_to_us": time_multiplier,
         "distinct_events_stored": algorithm_stats.get(
             "distinct_events_stored"
         ),
@@ -250,9 +413,27 @@ def run_benchmark(
                 "algorithm operation time only."
             ),
             "memory": (
-                "Estimated retained memory of the set, "
-                "event tuples and their unique referenced objects; "
-                "excludes Python interpreter overhead."
+                "Algorithm-reported memory. TLBF: APBF.INFO Size "
+                "(+ nominal monitor state for tlbf_adaptive); "
+                "exact_ttl: entries x 16 B nominal; exact: Python "
+                "object sizes (see nominal_compact_memory_bytes); "
+                "PDD: bit buffers; BoomFilters: Go heap delta."
+            ),
+            "mean_memory": (
+                "Mean of periodic samples taken while original events "
+                "are still arriving (excludes the drain at the end of "
+                "the trace). Preferred memory figure for comparisons."
+            ),
+            "peak_memory": (
+                "Maximum of periodic samples (every timeseries "
+                "interval of arrival time) and the final value."
+            ),
+            "cpu": (
+                "client_cpu_seconds: process CPU time spent inside "
+                "algorithm.process() calls. server_cpu_seconds: "
+                "Redis user+sys CPU delta (TLBF only; None for "
+                "algorithms without an external server). CPU of the "
+                "Go and Java bridge processes is not included."
             ),
         },
     }
@@ -314,6 +495,21 @@ def main():
         help="Random seed used internally by the algorithm",
     )
 
+    parser.add_argument(
+        "--output-timeseries",
+        default=None,
+        help="Optional CSV with periodic samples (memory, W, coverage)",
+    )
+
+    parser.add_argument(
+        "--timeseries-interval",
+        type=float,
+        default=5.0,
+        help="Sampling interval in seconds of arrival time (default 5)",
+    )
+
+    add_algorithm_arguments(parser)
+
     args = parser.parse_args()
 
     if args.output_json is None:
@@ -329,6 +525,7 @@ def main():
     algorithm = create_algorithm(
         args.algorithm,
         seed=args.algorithm_seed,
+        **algorithm_options(args),
     )
 
     results = run_benchmark(
@@ -336,6 +533,8 @@ def main():
         output_json=args.output_json,
         output_csv=args.output_csv,
         algorithm=algorithm,
+        output_timeseries=args.output_timeseries,
+        timeseries_interval_s=args.timeseries_interval,
     )
 
     print("\n===== DEDUPLICATION BENCHMARK =====")
@@ -388,10 +587,16 @@ def main():
         f"{results['p99_latency_ns']:.2f} ns"
     )
 
+    print("\n--- CPU ---")
+    print(f"Client CPU: {results['client_cpu_seconds']:.3f} s")
+    print(f"Server CPU: {results['server_cpu_seconds']}")
+    print(f"CPU per event: {results['cpu_us_per_event']:.2f} us")
+
     print("\n--- Memory ---")
+    print(f"Peak memory: {results['peak_memory_bytes']}")
     print(
         "Estimated structure memory: "
-        f"{results['estimated_structure_memory_bytes']:,} bytes"
+        f"{results['estimated_structure_memory_bytes']} bytes"
     )
 
     print("\n--- Output ---")

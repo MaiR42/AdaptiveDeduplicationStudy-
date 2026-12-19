@@ -1,0 +1,16 @@
+{
+    "name": "S1",
+    "description": "Baseline: constant rate, exponential delays (mean 2 s), scattered duplicates.",
+    "duplicate_fraction": 0.1,
+    "rate": {
+        "factor": 1.0
+    },
+    "jitter": true,
+    "delay": {
+        "type": "exponential",
+        "mean_s": 2.0
+    },
+    "pattern": {
+        "type": "scattered"
+    }
+}

@@ -12,8 +12,8 @@ class DeduplicationAlgorithm(ABC):
         process() returns True if the event is classified
         as a duplicate, False otherwise.
 
-        arrival_time is the simulated arrival timestamp,
-        expressed in seconds.
+        arrival_time is the simulated arrival (ingestion)
+        timestamp, expressed in MICROSECONDS.
     """
 
     @abstractmethod
@@ -52,6 +52,22 @@ class DeduplicationAlgorithm(ABC):
         Return estimated memory retained by the algorithm.
 
         Return None when memory cannot be measured reliably.
+        """
+        return None
+
+    def server_cpu_seconds(self) -> Optional[float]:
+        """
+        Return cumulative CPU seconds consumed by an external
+        server process (e.g. Redis), or None when not applicable.
+
+        The runner reports the difference before/after a run.
+        """
+        return None
+
+    def current_window_seconds(self) -> Optional[float]:
+        """
+        Return the retention interval currently in use, for
+        time-based algorithms; None otherwise.
         """
         return None
 

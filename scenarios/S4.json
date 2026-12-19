@@ -1,0 +1,17 @@
+{
+    "name": "S4",
+    "description": "Bursts: as S1, duplicates injected in bursts of 100 consecutive events.",
+    "duplicate_fraction": 0.1,
+    "rate": {
+        "factor": 1.0
+    },
+    "jitter": true,
+    "delay": {
+        "type": "exponential",
+        "mean_s": 2.0
+    },
+    "pattern": {
+        "type": "burst",
+        "size": 100
+    }
+}

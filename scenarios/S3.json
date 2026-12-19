@@ -1,0 +1,19 @@
+{
+    "name": "S3",
+    "description": "Late duplicates: 90% exponential (mean 2 s) + 10% uniform 20-60 s.",
+    "duplicate_fraction": 0.1,
+    "rate": {
+        "factor": 1.0
+    },
+    "jitter": true,
+    "delay": {
+        "type": "mixture",
+        "short_mean_s": 2.0,
+        "late_fraction": 0.1,
+        "late_min_s": 20.0,
+        "late_max_s": 60.0
+    },
+    "pattern": {
+        "type": "scattered"
+    }
+}

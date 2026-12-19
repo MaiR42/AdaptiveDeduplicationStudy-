@@ -3,47 +3,77 @@ from typing import Callable
 
 from src.adapters.base import DeduplicationAlgorithm
 from src.baselines.exact_dedup import ExactDeduplicator
+from src.baselines.exact_ttl_dedup import ExactTTLDeduplicator
 from src.algorithms.tlbf_adapter import TLBFAdapter
+from src.algorithms.tlbf_adaptive_adapter import AdaptiveTLBFAdapter
 from src.algorithms.pdd_adapter import PDDAdapter
 from src.algorithms.boomfilters_adapter import BoomFiltersAdapter
 
+# Option names accepted by each configurable algorithm. Options that an
+# algorithm does not use are ignored, so one CLI can drive all of them.
+TLBF_OPTIONS = ("time_span_seconds", "capacity", "error_level", "port")
+ADAPTIVE_OPTIONS = (
+    "capacity", "error_level", "port",
+    "w_init_s", "w_min_s", "w_max_s", "quantile_q", "margin",
+    "control_period_s", "observation_window_s", "hysteresis_s",
+    "min_observations", "sample_modulus", "memory_budget_bytes",
+    "ewma_alpha", "monitor_horizon_factor",
+)
+
+
+def _pick(options, names):
+    return {
+        name: value
+        for name, value in options.items()
+        if name in names and value is not None
+    }
+
+
 # Each factory creates a fresh algorithm instance.
 ALGORITHM_REGISTRY = {
-    "exact": lambda seed=None: ExactDeduplicator(),
-    "tlbf": lambda seed=None: TLBFAdapter(seed=seed),
+    "exact": lambda seed=None, **o: ExactDeduplicator(),
+    "exact_ttl": lambda seed=None, **o: ExactTTLDeduplicator(
+        **_pick(o, ("time_span_seconds",))
+    ),
+    "tlbf": lambda seed=None, **o: TLBFAdapter(
+        seed=seed, **_pick(o, TLBF_OPTIONS)
+    ),
+    "tlbf_adaptive": lambda seed=None, **o: AdaptiveTLBFAdapter(
+        seed=seed, **_pick(o, ADAPTIVE_OPTIONS)
+    ),
 
-    "bsbf": lambda seed=None: PDDAdapter(
+    "bsbf": lambda seed=None, **o: PDDAdapter(
         algorithm="bsbf",
         seed=seed,
     ),
 
-    "bsbfsd": lambda seed=None: PDDAdapter(
+    "bsbfsd": lambda seed=None, **o: PDDAdapter(
         algorithm="bsbfsd",
         seed=seed,
     ),
 
-    "rlbsbf": lambda seed=None: PDDAdapter(
+    "rlbsbf": lambda seed=None, **o: PDDAdapter(
         algorithm="rlbsbf",
         seed=seed,
     ),
     
-    "boom_scalable": lambda seed=None: BoomFiltersAdapter(
+    "boom_scalable": lambda seed=None, **o: BoomFiltersAdapter(
         algorithm="scalable", seed=seed
     ),
 
-    "boom_stable": lambda seed=None: BoomFiltersAdapter(
+    "boom_stable": lambda seed=None, **o: BoomFiltersAdapter(
         algorithm="stable", seed=seed
     ),
 
-    "boom_inverse": lambda seed=None: BoomFiltersAdapter(
+    "boom_inverse": lambda seed=None, **o: BoomFiltersAdapter(
         algorithm="inverse", seed=seed
     ),
 
-    "boom_counting": lambda seed=None: BoomFiltersAdapter(
+    "boom_counting": lambda seed=None, **o: BoomFiltersAdapter(
         algorithm="counting", seed=seed
     ),
 
-    "boom_classic": lambda seed=None: BoomFiltersAdapter(
+    "boom_classic": lambda seed=None, **o: BoomFiltersAdapter(
         algorithm="classic", seed=seed
     ),
 }
@@ -72,6 +102,7 @@ def available_algorithms() -> list[str]:
 def create_algorithm(
     name: str,
     seed: int | None = None,
+    **options,
 ) -> DeduplicationAlgorithm:
     """Create a fresh instance of a registered algorithm."""
 
@@ -83,4 +114,4 @@ def create_algorithm(
             f"Available algorithms: {available}"
         )
 
-    return ALGORITHM_REGISTRY[name](seed)
+    return ALGORITHM_REGISTRY[name](seed, **options)

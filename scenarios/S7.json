@@ -1,0 +1,19 @@
+{
+    "name": "S7",
+    "description": "Transient delay episode: exponential delays with mean 2 s, rising to mean 8 s during 40-60% of the trace.",
+    "duplicate_fraction": 0.1,
+    "rate": {
+        "factor": 1.0
+    },
+    "jitter": true,
+    "delay": {
+        "type": "episode",
+        "mean_base_s": 2.0,
+        "mean_episode_s": 8.0,
+        "start_fraction": 0.4,
+        "end_fraction": 0.6
+    },
+    "pattern": {
+        "type": "scattered"
+    }
+}
