@@ -291,7 +291,59 @@ The test uses `-v 200` because smaller values can cause an integer division erro
 
 The generator's reference configuration documented in the research draft is one expressway, 1,000 vehicles, and 3,600 seconds. The small command above is a test configuration and should not be confused with that reference configuration.
 
-### 6.3. Checking the generated data
+### 6.3. Customizing the LinearRoad workload
+
+The number of generated events is not specified directly. Instead, the workload size can be adjusted through the simulation parameters. The actual number of records depends on the selected configuration, so generate a trace and inspect its line count to determine the resulting workload.
+
+The main parameters are:
+
+| Parameter | Description | Effect |
+|---|---|---|
+| `-x` | Number of expressways (XWays) | Changes the number of expressways simulated. |
+| `-v` | Vehicles per expressway | Changes the number of vehicles generating position reports. |
+| `-d` | Requested simulation duration, in seconds | Changes how long the simulation runs and therefore the number of generated reports. |
+| `-s` | Simulation mode | Enables the simulation mode used by this project. |
+| `-f` | Output file | Specifies where the generated trace is written. |
+
+To create a different workload, run the generator from its directory. For example, the following command requests one expressway, 500 vehicles, and a 600-second simulation:
+
+```bash
+mkdir -p data/raw
+rm -f data/raw/linearroad-medium.dat
+cd external/linearRoad/generator
+mvn exec:java -Dexec.args="-x 1 -d 600 -v 500 -s -f ../../../data/raw/linearroad-medium.dat"
+cd ../../..
+```
+
+Check how many events were generated:
+
+```bash
+wc -l data/raw/linearroad-medium.dat
+```
+
+To generate a larger workload, increase `-v`, `-d`, or `-x` and write the result to a separate file. The research draft's reference configuration is one expressway, 1,000 vehicles, and 3,600 seconds; it is a reference configuration, not a guarantee of a particular event count.
+
+**Important:** The generator appends records to the output file. Remove the target file before regenerating a trace with the same name, as shown above. Otherwise, records from multiple simulations will be combined.
+
+There is no direct option to request an exact number of events. To approach a desired trace size, adjust the simulation parameters, regenerate the trace, and inspect the line count with `wc -l`. In the initial test configuration, `-v 200` was used because smaller values caused an integer-division error during vehicle initialization.
+
+After generating a custom trace, pass its path to the benchmark's `--input` argument. For example:
+
+```bash
+python -m src.benchmark.repeated_runner \
+    --input data/raw/linearroad-medium.dat \
+    --repetitions 10 \
+    --seed 42 \
+    --algorithm-seed 1000 \
+    --duplicate-fraction 0.10 \
+    --delay-seconds 10 \
+    --algorithm boom_scalable \
+    --output-dir results/experiments/boom-scalable-medium
+```
+
+When comparing algorithms, use the same original trace and duplicate-injection parameters for every algorithm. This ensures that differences in results are not caused by evaluating different workloads.
+
+### 6.4. Checking the generated data
 
 From the project root:
 
