@@ -1,0 +1,30 @@
+{
+    "repetition": 5,
+    "trace_seed": 46,
+    "input_file": "data/raw/linearroad-small.dat",
+    "original_trace_sha256": "2ace49630214765519ffa4a581b7c85e78b171be599a5b9642d7936bfe7d2558",
+    "generated_trace_sha256": "a9a27142fc6da49b4be1c31ca9a2c6471902b8a5e6b2dd88540766ad9e01d8bb",
+    "duplicate_fraction": 0.1,
+    "delay_seconds": 10,
+    "total_original_events": 59616,
+    "injected_duplicates": 5961,
+    "total_output_events": 65577,
+    "duplicate_fraction_of_output": 0.090900773136923,
+    "identity_fields": [
+        "type",
+        "time",
+        "vid",
+        "speed",
+        "xway",
+        "lane",
+        "direction",
+        "segment",
+        "position",
+        "qid",
+        "sinit",
+        "send",
+        "dow",
+        "tod",
+        "day"
+    ]
+}

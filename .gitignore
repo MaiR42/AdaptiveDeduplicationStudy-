@@ -13,3 +13,4 @@ target/
 # Large experimental outputs
 results/raw/*
 !results/raw/.gitkeep
+/go_bridge/build/

@@ -5,6 +5,7 @@ from src.adapters.base import DeduplicationAlgorithm
 from src.baselines.exact_dedup import ExactDeduplicator
 from src.algorithms.tlbf_adapter import TLBFAdapter
 from src.algorithms.pdd_adapter import PDDAdapter
+from src.algorithms.boomfilters_adapter import BoomFiltersAdapter
 
 # Each factory creates a fresh algorithm instance.
 ALGORITHM_REGISTRY = {
@@ -24,6 +25,26 @@ ALGORITHM_REGISTRY = {
     "rlbsbf": lambda seed=None: PDDAdapter(
         algorithm="rlbsbf",
         seed=seed,
+    ),
+    
+    "boom_scalable": lambda seed=None: BoomFiltersAdapter(
+        algorithm="scalable", seed=seed
+    ),
+
+    "boom_stable": lambda seed=None: BoomFiltersAdapter(
+        algorithm="stable", seed=seed
+    ),
+
+    "boom_inverse": lambda seed=None: BoomFiltersAdapter(
+        algorithm="inverse", seed=seed
+    ),
+
+    "boom_counting": lambda seed=None: BoomFiltersAdapter(
+        algorithm="counting", seed=seed
+    ),
+
+    "boom_classic": lambda seed=None: BoomFiltersAdapter(
+        algorithm="classic", seed=seed
     ),
 }
 

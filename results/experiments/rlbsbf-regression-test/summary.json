@@ -1,0 +1,177 @@
+{
+    "algorithm": "rlbsbf",
+    "algorithm_base_seed": 1000,
+    "algorithm_seed_policy": "base_seed + repetition_index - 1",
+    "repetitions": 10,
+    "base_seed": 42,
+    "seed_policy": "base_seed + repetition_index - 1",
+    "input_file": "data/raw/linearroad-small.dat",
+    "original_trace_sha256": "2ace49630214765519ffa4a581b7c85e78b171be599a5b9642d7936bfe7d2558",
+    "duplicate_fraction": 0.1,
+    "delay_seconds": 10,
+    "same_original_trace_for_all_repetitions": true,
+    "generated_traces_kept": false,
+    "standard_deviation": "Sample standard deviation (n-1)",
+    "metrics": {
+        "events_processed": {
+            "mean": 65577.0,
+            "sample_std_dev": 0.0,
+            "median": 65577.0,
+            "min": 65577.0,
+            "max": 65577.0,
+            "valid_repetitions": 10
+        },
+        "true_positives": {
+            "mean": 2524.7,
+            "sample_std_dev": 33.022046507682646,
+            "median": 2526.5,
+            "min": 2474.0,
+            "max": 2583.0,
+            "valid_repetitions": 10
+        },
+        "false_positives": {
+            "mean": 549.4,
+            "sample_std_dev": 14.848868269632163,
+            "median": 552.0,
+            "min": 521.0,
+            "max": 575.0,
+            "valid_repetitions": 10
+        },
+        "true_negatives": {
+            "mean": 59066.6,
+            "sample_std_dev": 14.848868269632163,
+            "median": 59064.0,
+            "min": 59041.0,
+            "max": 59095.0,
+            "valid_repetitions": 10
+        },
+        "false_negatives": {
+            "mean": 3436.3,
+            "sample_std_dev": 33.022046507682646,
+            "median": 3434.5,
+            "min": 3378.0,
+            "max": 3487.0,
+            "valid_repetitions": 10
+        },
+        "duplicate_coverage": {
+            "mean": 0.42353631940949504,
+            "sample_std_dev": 0.005539682353243173,
+            "median": 0.4238382821674216,
+            "min": 0.41503103506123135,
+            "max": 0.4333165576245596,
+            "valid_repetitions": 10
+        },
+        "false_positive_rate": {
+            "mean": 0.009215646806226515,
+            "sample_std_dev": 0.00024907521923027615,
+            "median": 0.009259259259259259,
+            "min": 0.008739264626945787,
+            "max": 0.009645061728395061,
+            "valid_repetitions": 10
+        },
+        "false_negative_rate": {
+            "mean": 0.576463680590505,
+            "sample_std_dev": 0.005539682353243201,
+            "median": 0.5761617178325784,
+            "min": 0.5666834423754403,
+            "max": 0.5849689649387687,
+            "valid_repetitions": 10
+        },
+        "precision": {
+            "mean": 0.8212840789378978,
+            "sample_std_dev": 0.004136802174339269,
+            "median": 0.8212434483322741,
+            "min": 0.8154251812788398,
+            "max": 0.8301271600912944,
+            "valid_repetitions": 10
+        },
+        "accuracy": {
+            "mean": 0.9392210683623832,
+            "sample_std_dev": 0.0005189252681806479,
+            "median": 0.9392927398325632,
+            "min": 0.938286289400247,
+            "max": 0.9399789560364152,
+            "valid_repetitions": 10
+        },
+        "elapsed_seconds": {
+            "mean": 5.4387193403,
+            "sample_std_dev": 0.22296821611340845,
+            "median": 5.4357204405,
+            "min": 5.170611838,
+            "max": 5.786593934,
+            "valid_repetitions": 10
+        },
+        "algorithm_processing_seconds": {
+            "mean": 5.042207529400001,
+            "sample_std_dev": 0.21337555242007492,
+            "median": 5.035316993,
+            "min": 4.787266868,
+            "max": 5.375706595,
+            "valid_repetitions": 10
+        },
+        "throughput_events_per_second": {
+            "mean": 12075.55938167511,
+            "sample_std_dev": 491.49626915215975,
+            "median": 12064.117042446724,
+            "min": 11332.57331479448,
+            "max": 12682.638352014696,
+            "valid_repetitions": 10
+        },
+        "algorithm_throughput_events_per_second": {
+            "mean": 13026.418107758565,
+            "sample_std_dev": 546.5611794769164,
+            "median": 13023.440043987091,
+            "min": 12198.76844859685,
+            "max": 13698.212739787457,
+            "valid_repetitions": 10
+        },
+        "average_latency_ns": {
+            "mean": 76889.87799685865,
+            "sample_std_dev": 3253.81692392264,
+            "median": 76784.80249172729,
+            "min": 73002.22437744941,
+            "max": 81975.48828095217,
+            "valid_repetitions": 10
+        },
+        "p50_latency_ns": {
+            "mean": 68654.2,
+            "sample_std_dev": 399.5405138683964,
+            "median": 68611.5,
+            "min": 68245.0,
+            "max": 69424.0,
+            "valid_repetitions": 10
+        },
+        "p95_latency_ns": {
+            "mean": 112225.27999999998,
+            "sample_std_dev": 16816.581723789437,
+            "median": 109521.39999999997,
+            "min": 92898.59999999999,
+            "max": 137763.0,
+            "valid_repetitions": 10
+        },
+        "p99_latency_ns": {
+            "mean": 171313.4679999999,
+            "sample_std_dev": 29461.550475563818,
+            "median": 176284.25999999983,
+            "min": 129684.91999999998,
+            "max": 205719.36,
+            "valid_repetitions": 10
+        },
+        "estimated_structure_memory_bytes": {
+            "mean": 12528.0,
+            "sample_std_dev": 0.0,
+            "median": 12528.0,
+            "min": 12528.0,
+            "max": 12528.0,
+            "valid_repetitions": 10
+        },
+        "distinct_events_stored": {
+            "mean": null,
+            "sample_std_dev": null,
+            "median": null,
+            "min": null,
+            "max": null,
+            "valid_repetitions": 0
+        }
+    }
+}

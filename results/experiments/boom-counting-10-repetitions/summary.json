@@ -1,0 +1,177 @@
+{
+    "algorithm": "boom_counting",
+    "algorithm_base_seed": 1000,
+    "algorithm_seed_policy": "base_seed + repetition_index - 1",
+    "repetitions": 10,
+    "base_seed": 42,
+    "seed_policy": "base_seed + repetition_index - 1",
+    "input_file": "data/raw/linearroad-small.dat",
+    "original_trace_sha256": "2ace49630214765519ffa4a581b7c85e78b171be599a5b9642d7936bfe7d2558",
+    "duplicate_fraction": 0.1,
+    "delay_seconds": 10,
+    "same_original_trace_for_all_repetitions": true,
+    "generated_traces_kept": false,
+    "standard_deviation": "Sample standard deviation (n-1)",
+    "metrics": {
+        "events_processed": {
+            "mean": 65577.0,
+            "sample_std_dev": 0.0,
+            "median": 65577.0,
+            "min": 65577.0,
+            "max": 65577.0,
+            "valid_repetitions": 10
+        },
+        "true_positives": {
+            "mean": 5961.0,
+            "sample_std_dev": 0.0,
+            "median": 5961.0,
+            "min": 5961.0,
+            "max": 5961.0,
+            "valid_repetitions": 10
+        },
+        "false_positives": {
+            "mean": 9.0,
+            "sample_std_dev": 0.0,
+            "median": 9.0,
+            "min": 9.0,
+            "max": 9.0,
+            "valid_repetitions": 10
+        },
+        "true_negatives": {
+            "mean": 59607.0,
+            "sample_std_dev": 0.0,
+            "median": 59607.0,
+            "min": 59607.0,
+            "max": 59607.0,
+            "valid_repetitions": 10
+        },
+        "false_negatives": {
+            "mean": 0.0,
+            "sample_std_dev": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "valid_repetitions": 10
+        },
+        "duplicate_coverage": {
+            "mean": 1.0,
+            "sample_std_dev": 0.0,
+            "median": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "valid_repetitions": 10
+        },
+        "false_positive_rate": {
+            "mean": 0.00015096618357487922,
+            "sample_std_dev": 0.0,
+            "median": 0.00015096618357487922,
+            "min": 0.00015096618357487922,
+            "max": 0.00015096618357487922,
+            "valid_repetitions": 10
+        },
+        "false_negative_rate": {
+            "mean": 0.0,
+            "sample_std_dev": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "valid_repetitions": 10
+        },
+        "precision": {
+            "mean": 0.9984924623115579,
+            "sample_std_dev": 0.0,
+            "median": 0.9984924623115577,
+            "min": 0.9984924623115577,
+            "max": 0.9984924623115577,
+            "valid_repetitions": 10
+        },
+        "accuracy": {
+            "mean": 0.9998627567592295,
+            "sample_std_dev": 0.0,
+            "median": 0.9998627567592296,
+            "min": 0.9998627567592296,
+            "max": 0.9998627567592296,
+            "valid_repetitions": 10
+        },
+        "elapsed_seconds": {
+            "mean": 5.3010198468,
+            "sample_std_dev": 0.03526120155600372,
+            "median": 5.298128286500001,
+            "min": 5.258934626,
+            "max": 5.377423854,
+            "valid_repetitions": 10
+        },
+        "algorithm_processing_seconds": {
+            "mean": 4.8720388731,
+            "sample_std_dev": 0.03423584349023876,
+            "median": 4.869309251000001,
+            "min": 4.830412376,
+            "max": 4.945427949,
+            "valid_repetitions": 10
+        },
+        "throughput_events_per_second": {
+            "mean": 12371.128451996547,
+            "sample_std_dev": 81.8502105810807,
+            "median": 12377.466377978264,
+            "min": 12194.872820229804,
+            "max": 12469.635898455452,
+            "valid_repetitions": 10
+        },
+        "algorithm_throughput_events_per_second": {
+            "mean": 13460.462935709784,
+            "sample_std_dev": 94.07813709566871,
+            "median": 13467.541901048964,
+            "min": 13260.126459482668,
+            "max": 13575.85955307266,
+            "valid_repetitions": 10
+        },
+        "average_latency_ns": {
+            "mean": 74294.93378928587,
+            "sample_std_dev": 522.0709012342578,
+            "median": 74253.30910227672,
+            "min": 73660.16097107217,
+            "max": 75414.06207969258,
+            "valid_repetitions": 10
+        },
+        "p50_latency_ns": {
+            "mean": 65349.6,
+            "sample_std_dev": 139.77458042624679,
+            "median": 65340.5,
+            "min": 65133.0,
+            "max": 65581.0,
+            "valid_repetitions": 10
+        },
+        "p95_latency_ns": {
+            "mean": 111785.69999999998,
+            "sample_std_dev": 2230.3604795837077,
+            "median": 111821.09999999998,
+            "min": 108286.59999999999,
+            "max": 115620.19999999997,
+            "valid_repetitions": 10
+        },
+        "p99_latency_ns": {
+            "mean": 158600.80399999995,
+            "sample_std_dev": 6455.150666821028,
+            "median": 160036.47999999992,
+            "min": 146603.55999999994,
+            "max": 167656.72,
+            "valid_repetitions": 10
+        },
+        "estimated_structure_memory_bytes": {
+            "mean": 439736.8,
+            "sample_std_dev": 3690.6617533685985,
+            "median": 437336.0,
+            "min": 436840.0,
+            "max": 447592.0,
+            "valid_repetitions": 10
+        },
+        "distinct_events_stored": {
+            "mean": null,
+            "sample_std_dev": null,
+            "median": null,
+            "min": null,
+            "max": null,
+            "valid_repetitions": 0
+        }
+    }
+}
