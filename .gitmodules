@@ -3,7 +3,7 @@
 	url = https://github.com/antonis-papaioannou/linearRoad.git
 [submodule "external/TLBF"]
 	path = external/TLBF
-	url = https://github.com/MaiR42/RedisBloom.git
+	url = https://github.com/Ukanlor/RedisBloom_V2.git
 	branch = AgePartitionedBF
 [submodule "external/PDD"]
 	path = external/PDD
