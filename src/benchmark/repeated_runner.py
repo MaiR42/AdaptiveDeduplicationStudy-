@@ -190,31 +190,44 @@ def execute_repetition(
 
 
 def aggregate_results(results: list) -> dict:
-    """Calculate descriptive statistics across repetitions."""
+    """Calculate descriptive statistics across valid repetitions."""
 
     summary = {}
 
     for metric in AGGREGATED_METRICS:
-        values = [float(result[metric]) for result in results]
+        values = [
+            float(result[metric])
+            for result in results
+            if result.get(metric) is not None
+        ]
+
+        valid_count = len(values)
+
+        if valid_count == 0:
+            summary[metric] = {
+                "mean": None,
+                "sample_std_dev": None,
+                "median": None,
+                "min": None,
+                "max": None,
+                "valid_repetitions": 0,
+            }
+            continue
 
         summary[metric] = {
             "mean": statistics.fmean(values),
-
-            # Sample standard deviation (n - 1).
-            # It is undefined when only one repetition is used.
             "sample_std_dev": (
                 statistics.stdev(values)
-                if len(values) >= 2
+                if valid_count >= 2
                 else None
             ),
-
             "median": statistics.median(values),
             "min": min(values),
             "max": max(values),
+            "valid_repetitions": valid_count,
         }
 
     return summary
-
 
 def write_all_runs_csv(file_path: Path, results: list):
     """Write all individual repetitions into one CSV."""
@@ -247,6 +260,7 @@ def write_summary_csv(file_path: Path, summary: dict):
         "median",
         "min",
         "max",
+        "valid_repetitions",
     ]
 
     with file_path.open("w", encoding="utf-8", newline="") as file:
@@ -414,21 +428,30 @@ def run_experiment(args):
         summary_metrics,
     )
 
+
     print("\n===== AGGREGATED RESULTS =====")
 
     for metric, values in summary_metrics.items():
         mean = values["mean"]
         std = values["sample_std_dev"]
+        valid_count = values["valid_repetitions"]
 
-        if std is None:
-            std_text = "N/A (only one repetition)"
+        if mean is None:
+            mean_text = "N/A"
+            std_text = "N/A"
         else:
-            std_text = f"{std:.6f}"
+            mean_text = f"{mean:.6f}"
+            std_text = (
+                f"{std:.6f}"
+                if std is not None
+                else "N/A (insufficient valid repetitions)"
+            )
 
         print(
             f"{metric}: "
-            f"mean={mean:.6f}, "
-            f"sample_std_dev={std_text}"
+            f"mean={mean_text}, "
+            f"sample_std_dev={std_text}, "
+            f"valid_repetitions={valid_count}"
         )
 
     print("\n===== OUTPUT FILES =====")

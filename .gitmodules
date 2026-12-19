@@ -5,3 +5,6 @@
 	path = external/TLBF
 	url = https://github.com/RedisBloom/RedisBloom.git
 	branch = AgePartitionedBF
+[submodule "external/PDD"]
+	path = external/PDD
+	url = https://github.com/jparkie/PDD.git

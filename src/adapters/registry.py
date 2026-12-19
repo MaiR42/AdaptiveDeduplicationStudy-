@@ -4,15 +4,27 @@ from typing import Callable
 from src.adapters.base import DeduplicationAlgorithm
 from src.baselines.exact_dedup import ExactDeduplicator
 from src.algorithms.tlbf_adapter import TLBFAdapter
-
+from src.algorithms.pdd_adapter import PDDAdapter
 
 # Each factory creates a fresh algorithm instance.
-ALGORITHM_REGISTRY: dict[
-    str,
-    Callable[[int | None], DeduplicationAlgorithm]
-] = {
+ALGORITHM_REGISTRY = {
     "exact": lambda seed=None: ExactDeduplicator(),
     "tlbf": lambda seed=None: TLBFAdapter(seed=seed),
+
+    "bsbf": lambda seed=None: PDDAdapter(
+        algorithm="bsbf",
+        seed=seed,
+    ),
+
+    "bsbfsd": lambda seed=None: PDDAdapter(
+        algorithm="bsbfsd",
+        seed=seed,
+    ),
+
+    "rlbsbf": lambda seed=None: PDDAdapter(
+        algorithm="rlbsbf",
+        seed=seed,
+    ),
 }
 
 
