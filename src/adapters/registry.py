@@ -3,6 +3,7 @@ from typing import Callable
 
 from src.adapters.base import DeduplicationAlgorithm
 from src.baselines.exact_dedup import ExactDeduplicator
+from src.algorithms.tlbf_adapter import TLBFAdapter
 
 
 # Each factory creates a fresh algorithm instance.
@@ -11,6 +12,7 @@ ALGORITHM_REGISTRY: dict[
     Callable[[int | None], DeduplicationAlgorithm]
 ] = {
     "exact": lambda seed=None: ExactDeduplicator(),
+    "tlbf": lambda seed=None: TLBFAdapter(seed=seed),
 }
 
 
@@ -18,12 +20,7 @@ def register_algorithm(
     name: str,
     factory: Callable[[int | None], DeduplicationAlgorithm],
 ) -> None:
-    """
-    Register a new algorithm factory.
-
-    The factory receives the algorithm random seed,
-    or None if no seed is supplied.
-    """
+    """Register a new algorithm factory."""
 
     if name in ALGORITHM_REGISTRY:
         raise ValueError(
@@ -34,6 +31,8 @@ def register_algorithm(
 
 
 def available_algorithms() -> list[str]:
+    """Return registered algorithm names."""
+
     return sorted(ALGORITHM_REGISTRY.keys())
 
 
@@ -41,9 +40,7 @@ def create_algorithm(
     name: str,
     seed: int | None = None,
 ) -> DeduplicationAlgorithm:
-    """
-    Create a fresh instance of a registered algorithm.
-    """
+    """Create a fresh instance of a registered algorithm."""
 
     if name not in ALGORITHM_REGISTRY:
         available = ", ".join(available_algorithms())

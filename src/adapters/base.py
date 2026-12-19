@@ -4,6 +4,7 @@ from typing import Optional
 
 
 class DeduplicationAlgorithm(ABC):
+    
     """
     Common interface for streaming deduplication algorithms.
 
@@ -16,6 +17,14 @@ class DeduplicationAlgorithm(ABC):
     """
 
     @abstractmethod
+    def close(self) -> None:
+        """
+        Release resources after a benchmark execution.
+
+        Algorithms without external resources need no cleanup.
+        """
+        pass
+
     def process(
         self,
         event_key: tuple,

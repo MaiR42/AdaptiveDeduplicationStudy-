@@ -232,7 +232,9 @@ def run_benchmark(
         ),
 
         "estimated_structure_memory_bytes": structure_memory,
-        "distinct_events_stored": algorithm.distinct_events,
+        "distinct_events_stored": algorithm_stats.get(
+            "distinct_events_stored"
+        ),
 
         "measurement_notes": {
             "latency": (
@@ -271,6 +273,8 @@ def run_benchmark(
 
         writer.writeheader()
         writer.writerow(results)
+        algorithm.close()
+    
 
     return results
 
@@ -288,13 +292,14 @@ def main():
 
     parser.add_argument(
         "--output-json",
-        default="results/raw/exact-baseline.json",
+        default=None,
     )
 
     parser.add_argument(
         "--output-csv",
-        default="results/summary/exact-baseline.csv",
+        default=None,
     )
+    
     
     parser.add_argument(
     "--algorithm",
@@ -311,6 +316,16 @@ def main():
 
     args = parser.parse_args()
 
+    if args.output_json is None:
+        args.output_json = (
+            f"results/raw/{args.algorithm}-baseline.json"
+        )
+
+    if args.output_csv is None:
+        args.output_csv = (
+            f"results/summary/{args.algorithm}-baseline.csv"
+        )
+
     algorithm = create_algorithm(
         args.algorithm,
         seed=args.algorithm_seed,
@@ -323,7 +338,7 @@ def main():
         algorithm=algorithm,
     )
 
-    print("\n===== EXACT DEDUPLICATION BASELINE =====")
+    print("\n===== DEDUPLICATION BENCHMARK =====")
 
     print(f"Events processed: {results['events_processed']}")
 
