@@ -10,6 +10,11 @@
 # Usage: bash scripts/run_ablation.sh [repetitions] [output_root]
 set -euo pipefail
 
+PY="${PYTHON_BIN:-.venv/bin/python}"
+if [ ! -x "$PY" ]; then
+    echo "ERROR: $PY not found. Run make setup first." >&2; exit 1
+fi
+
 REPS="${1:-10}"
 ROOT="${2:-results/ablation}"
 INPUT="data/raw/linearroad-small.dat"
@@ -24,7 +29,7 @@ run () {
     if [ -d "$out" ] && [ -n "$(ls -A "$out" 2>/dev/null)" ]; then
         echo "skip $out (already exists)"; return
     fi
-    python -m src.benchmark.repeated_runner \
+    "$PY" -m src.benchmark.repeated_runner \
         --input "$INPUT" --repetitions "$REPS" \
         --seed "$SEED" --algorithm-seed "$ALG_SEED" \
         --scenario "scenarios/$scenario.json" \
@@ -44,4 +49,4 @@ for S in S1 S2 S3 S4 S5 S6 S7; do
     run "$S" boom-stable   --algorithm boom_stable
 done
 
-python -m scripts.plot_results --root "$ROOT"
+"$PY" -m scripts.plot_results --root "$ROOT"
