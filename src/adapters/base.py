@@ -55,6 +55,10 @@ class DeduplicationAlgorithm(ABC):
         """
         return None
 
+    # False when memory can only be measured once, at the end of a run
+    # (e.g. an external process that reports its statistics and exits).
+    supports_periodic_memory = True
+
     def server_cpu_seconds(self) -> Optional[float]:
         """
         Return cumulative CPU seconds consumed by an external

@@ -115,9 +115,13 @@ def run_benchmark(
     interval_counts = {"dup": 0, "tp": 0, "fn": 0, "fp": 0}
     peak_memory = None
 
-    def take_sample(now_us):
+    def take_sample(now_us, final=False):
         nonlocal peak_memory
-        memory = algorithm.memory_usage_bytes()
+        memory = (
+            algorithm.memory_usage_bytes()
+            if final or algorithm.supports_periodic_memory
+            else None
+        )
         if memory is not None and (peak_memory is None or memory > peak_memory):
             peak_memory = memory
         duplicates = interval_counts["dup"]
@@ -290,7 +294,10 @@ def run_benchmark(
     server_cpu_end = algorithm.server_cpu_seconds()
 
     if last_arrival_time is not None:
-        take_sample(last_arrival_time)
+        take_sample(
+            last_arrival_time,
+            final=algorithm.supports_periodic_memory,
+        )
 
     elapsed_time_ns = end_time - start_time
     elapsed_seconds = elapsed_time_ns / 1_000_000_000
@@ -341,6 +348,10 @@ def run_benchmark(
         and sample["t_s"] * 1_000_000 <= last_original_us
     ]
     mean_memory = sum(steady) / len(steady) if steady else None
+
+    if mean_memory is None and not algorithm.supports_periodic_memory:
+        # Only an end-of-run measurement exists (BoomFilters bridge).
+        mean_memory = structure_memory
 
     windows = [
         sample["window_s"] for sample in timeseries

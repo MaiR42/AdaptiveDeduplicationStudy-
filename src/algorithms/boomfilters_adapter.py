@@ -35,6 +35,9 @@ class BoomFiltersAdapter(DeduplicationAlgorithm):
         "classic",
     }
 
+    # The Go bridge returns its statistics once and then exits.
+    supports_periodic_memory = False
+
     def __init__(self, algorithm="classic", seed=None):
         self.algorithm = algorithm.lower()
 
